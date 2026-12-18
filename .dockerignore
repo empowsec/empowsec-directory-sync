@@ -1,0 +1,17 @@
+.git
+.github
+.venv*
+.uv-python
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+dist
+build
+tests
+examples
+spec
+scripts
+*.json
+*.yaml

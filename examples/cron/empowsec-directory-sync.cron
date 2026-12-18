@@ -1,0 +1,5 @@
+# /etc/cron.d/empowsec-directory-sync
+# Every day at 05:15 (server time) as the unprivileged user "empowsec-sync".
+# cron mails the output to MAILTO when the job writes anything; a non-zero exit code is in the log.
+MAILTO=it-alerts@example.com
+15 5 * * * empowsec-sync /opt/empowsec-directory-sync/run-sync.sh >> /var/log/empowsec-directory-sync.log 2>&1

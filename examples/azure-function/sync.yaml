@@ -1,0 +1,14 @@
+# Entra ID through the function app's managed identity: no Entra secret to store or renew.
+source:
+  type: entra
+  entra:
+    tenant_id: "00000000-0000-0000-0000-000000000000"
+    auth: managed_identity
+    groups:
+      - "00000000-0000-0000-0000-000000000000"
+
+sync:
+  managed_domains: [example.com]
+  removal_action: deactivate
+  max_removals: 25
+  max_removal_percent: 10

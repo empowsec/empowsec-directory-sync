@@ -1,0 +1,3 @@
+azure-functions
+empowsec @ https://github.com/empowsec/empowsec-python/archive/refs/tags/v0.1.0.tar.gz
+empowsec-directory-sync @ https://github.com/empowsec/empowsec-directory-sync/archive/refs/tags/v0.1.0.tar.gz

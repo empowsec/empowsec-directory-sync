@@ -1,0 +1,54 @@
+# empowsec-directory-sync: Microsoft Entra ID -> EmpowSec
+#
+# No secrets in this file. Set them as environment variables (or *_FILE variables naming a file):
+#   EMPOWSEC_API_KEY      Company API key (csk_...) with users:read, users:write (+ users:delete for removal_action: remove)
+#   ENTRA_CLIENT_SECRET   client secret of the app registration (not needed with auth: managed_identity)
+
+source:
+  type: entra
+  entra:
+    tenant_id: "00000000-0000-0000-0000-000000000000"    # Directory (tenant) ID
+    client_id: "00000000-0000-0000-0000-000000000000"    # Application (client) ID of the app registration
+    auth: client_secret                                  # or managed_identity (Azure Functions, VMs, ...)
+    groups:                                              # object IDs; nested groups are included
+      - "00000000-0000-0000-0000-000000000000"           # leave the list out to read every user of the tenant
+    include_guests: false
+    email_attribute: mail                                # or userPrincipalName
+
+# EmpowSec field: Graph attribute, a dotted path, or a template such as "{givenName} {surname}".
+# null turns a field off.
+mapping:
+  name: displayName
+  department: department
+  job_title: jobTitle
+  office_location: officeLocation
+
+email:
+  domain_aliases: {}           # e.g. { "example.org": "example.com" } when addresses moved domain
+  match_aliases: true          # match existing EmpowSec users by proxyAddresses aliases too
+
+filters:
+  include: []                  # every rule must match, e.g. - { attribute: companyName, patterns: ["Example Ltd"] }
+  exclude:                     # no rule may match
+    - attribute: jobTitle
+      patterns: ["*contractor*"]
+
+sync:
+  managed_domains: [example.com]   # the only domains the tool creates, updates or removes
+  managed_roles: ["End User"]      # Company Admins are never touched, whatever is listed here
+  ignore_emails: ["svc-*@example.com"]
+  create_role: End User
+  send_invite: false               # true: new accounts get an invitation e-mail to set a password
+  clear_missing_attributes: false  # true: an empty directory value clears the EmpowSec field
+  reactivate: true                 # reactivate deactivated managed users who are back in scope
+  update_email: false              # true: move a user matched by alias to the primary address
+  removal_action: deactivate       # or remove (needs the users:delete scope)
+  max_removals: 25                 # stop the whole run if more removals than this ...
+  max_removal_percent: 10          # ... or more than this share of the managed users
+  # state_file: /data/invitations.json   # remember invitations, re-send after reinvite_after_days
+  # reinvite_after_days: 7
+
+empowsec:
+  base_url: https://app.empowsec.com
+  max_retries: 6                   # retries after 429 / 5xx, honouring Retry-After
+  max_retry_wait: 120

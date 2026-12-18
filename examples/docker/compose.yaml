@@ -1,0 +1,23 @@
+# docker compose run --rm directory-sync plan
+# docker compose run --rm directory-sync apply --allow-removals
+services:
+  directory-sync:
+    image: empowsec-directory-sync:0.1.0        # built from the repository's Dockerfile
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      EMPOWSEC_SYNC_CONFIG: /config/sync.yaml
+      EMPOWSEC_API_KEY_FILE: /run/secrets/empowsec_api_key
+      ENTRA_CLIENT_SECRET_FILE: /run/secrets/entra_client_secret
+    volumes:
+      - ./sync.yaml:/config/sync.yaml:ro
+      - ./data:/data                             # reports and the optional state file
+    secrets: [empowsec_api_key, entra_client_secret]
+    command: ["plan", "--report", "/data/report.json"]
+
+secrets:
+  empowsec_api_key:
+    file: ./secrets/empowsec_api_key.txt         # mode 600, not in version control
+  entra_client_secret:
+    file: ./secrets/entra_client_secret.txt
