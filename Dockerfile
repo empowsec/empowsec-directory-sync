@@ -6,15 +6,11 @@
 ARG PYTHON_IMAGE=python:3.13.18-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 FROM ${PYTHON_IMAGE} AS build
-# Until the EmpowSec Python client is on PyPI it comes from its GitHub release;
-# afterwards: --build-arg EMPOWSEC_CLIENT="empowsec>=0.1.0,<0.2"
-ARG EMPOWSEC_CLIENT="empowsec @ https://github.com/empowsec/empowsec-python/archive/refs/tags/v0.1.0.tar.gz"
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN python -m venv /opt/venv
 COPY pyproject.toml README.md LICENSE /src/
 COPY src /src/src
-RUN /opt/venv/bin/pip install "${EMPOWSEC_CLIENT}" \
- && /opt/venv/bin/pip install "/src[google]"
+RUN /opt/venv/bin/pip install "/src[google]"
 
 FROM ${PYTHON_IMAGE}
 LABEL org.opencontainers.image.title="empowsec-directory-sync" \

@@ -8,8 +8,7 @@ Works with Windows PowerShell 5.1 and PowerShell 7.
    $dir = "$env:ProgramData\EmpowSec\DirectorySync"
    New-Item -ItemType Directory -Force $dir | Out-Null
    py -3 -m venv "$dir\.venv"
-   & "$dir\.venv\Scripts\pip.exe" install "empowsec @ git+https://github.com/empowsec/empowsec-python@v0.1.0" `
-       "empowsec-directory-sync @ git+https://github.com/empowsec/empowsec-directory-sync@v0.1.0"
+   & "$dir\.venv\Scripts\pip.exe" install "empowsec-directory-sync @ git+https://github.com/empowsec/empowsec-directory-sync@v0.1.0"
    Copy-Item .\Run-Sync.ps1, .\sync.yaml $dir
    ```
 

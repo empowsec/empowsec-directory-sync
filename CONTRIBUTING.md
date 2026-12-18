@@ -25,7 +25,6 @@ requests are welcome. Security problems go to support@empowsec.com, never to a p
 python -m venv .venv
 . .venv/bin/activate              # Windows: .venv\Scripts\activate
 python -m pip install --upgrade pip
-pip install "empowsec @ git+https://github.com/empowsec/empowsec-python@v0.1.0"
 pip install -e . --group dev      # needs pip 25.1+
 ```
 

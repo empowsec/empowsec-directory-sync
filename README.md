@@ -59,11 +59,10 @@ If the directory cannot be read completely, nothing is changed.
 
 Python 3.10 or newer.
 
-Until the packages are on PyPI, install both from GitHub (the EmpowSec client first):
+Until the tool is on PyPI, install it from GitHub; the EmpowSec client it uses comes from PyPI:
 
 ```bash
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install "empowsec @ git+https://github.com/empowsec/empowsec-python@v0.1.0"
 pip install "empowsec-directory-sync[google] @ git+https://github.com/empowsec/empowsec-directory-sync@v0.1.0"
 ```
 
@@ -421,7 +420,6 @@ Alert on any exit code other than 0; 6 usually clears on the next run.
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install "empowsec @ git+https://github.com/empowsec/empowsec-python@v0.1.0"
 pip install -e . --group dev           # pip 25.1+
 pytest --cov                           # offline: respx fakes of the EmpowSec API, Graph and Google
 ruff check . && ruff format --check .

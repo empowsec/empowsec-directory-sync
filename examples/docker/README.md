@@ -18,9 +18,6 @@ docker buildx create --use
 docker buildx build --platform linux/amd64,linux/arm64 -t registry.example.com/empowsec-directory-sync:0.1.0 --push .
 ```
 
-Until the EmpowSec Python client is on PyPI, the build installs it from its GitHub release
-(`EMPOWSEC_CLIENT` build argument); afterwards pass `--build-arg EMPOWSEC_CLIENT="empowsec>=0.1.0,<0.2"`.
-
 Run with Docker secrets: see [compose.yaml](compose.yaml). With plain `docker run`, pass the secrets
 as environment variables (`-e EMPOWSEC_API_KEY`) or mount files and set the `_FILE` variables.
 Kubernetes: a `CronJob` with the secrets mounted from a `Secret` works the same way.

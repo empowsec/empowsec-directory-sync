@@ -5,7 +5,6 @@ sudo useradd --system --home /var/lib/empowsec-directory-sync --shell /usr/sbin/
 sudo mkdir -p /opt/empowsec-directory-sync /etc/empowsec-directory-sync /var/lib/empowsec-directory-sync
 sudo python3 -m venv /opt/empowsec-directory-sync/.venv
 sudo /opt/empowsec-directory-sync/.venv/bin/pip install \
-  "empowsec @ git+https://github.com/empowsec/empowsec-python@v0.1.0" \
   "empowsec-directory-sync @ git+https://github.com/empowsec/empowsec-directory-sync@v0.1.0"
 sudo cp run-sync.sh /opt/empowsec-directory-sync/ && sudo chmod 755 /opt/empowsec-directory-sync/run-sync.sh
 sudo cp sync.yaml /etc/empowsec-directory-sync/sync.yaml
