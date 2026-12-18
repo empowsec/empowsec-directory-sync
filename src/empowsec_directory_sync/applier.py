@@ -21,6 +21,7 @@ from empowsec import (
     APIError,
     AuthenticationError,
     CompanyClient,
+    ErrorCode,
     InternalServerError,
     NotFoundError,
     PermissionDeniedError,
@@ -42,6 +43,8 @@ logger = logging.getLogger("empowsec_directory_sync")
 BULK_SIZE = 100
 _FATAL_403 = frozenset({None, "FORBIDDEN", "API_NOT_INCLUDED", "ACCOUNT_SUSPENDED"})
 _ROW_ERROR = re.compile(r"^users\.(\d+)\.")
+_RACED = ErrorCode.EMAIL_ALREADY_EXISTS
+"""A bulk row whose account was created elsewhere at the same moment; the API asks to send it again."""
 
 
 @dataclass
@@ -79,6 +82,7 @@ class _Runner:
         self.config = config
         self.state = state
         self.now = now
+        self._resent: set[str] = set()
 
     def _single(self, action: Action, call: Callable[[], Any]) -> None:
         try:
@@ -133,6 +137,7 @@ class _Runner:
                     self.state.record(action.email, self.now)
             elif status == "skipped":
                 action.status, action.detail = "done", reason or "already a member"
+                action.code = str(row["code"]) if row.get("code") else ErrorCode.ALREADY_MEMBER
             else:
                 action.status, action.detail = "failed", reason or "refused"
                 action.code = str(row["code"]) if row.get("code") else None
@@ -156,7 +161,19 @@ class _Runner:
             for action in pending.values():
                 if action.status == "planned":
                     action.status, action.detail = "failed", "no answer for this row"
-            return
+            pending = self._send_again(pending)
+
+    def _send_again(self, pending: Mapping[str, Action]) -> dict[str, Action]:
+        """Rows refused with ``EMAIL_ALREADY_EXISTS`` (the account was created elsewhere at the same moment),
+        reset to be sent once more; a row is resent only once."""
+        again: dict[str, Action] = {}
+        for email, action in pending.items():
+            if action.status == "failed" and action.code == _RACED and email not in self._resent:
+                self._resent.add(email)
+                action.status, action.code, action.detail = "planned", None, ""
+                again[email] = action
+                logger.info("create %s: the account was created elsewhere at the same moment; sending again", email)
+        return again
 
     def _handle_bulk_refusal(self, error: APIError, pending: dict[str, Action]) -> bool:
         """Fail the rows a whole-request refusal names and return True when the rest can be retried."""
@@ -172,6 +189,7 @@ class _Runner:
                     named.add(email)
             other_rows = error.details.get("users") or []
             self._record_rows(pending, [row for row in other_rows if isinstance(row, Mapping)])
+            self._send_again(pending)
             named.update(email for email, action in pending.items() if action.status != "planned")
         elif isinstance(error, ValidationError):
             emails = list(pending)

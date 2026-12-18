@@ -54,6 +54,9 @@ class FakeEmpowSec:
     reserved: set[str] = field(default_factory=set)
     sso_domains: set[str] = field(default_factory=set)
     existing_elsewhere: set[str] = field(default_factory=set)
+    racing: set[str] = field(default_factory=set)
+    """Addresses whose account another request creates at the same moment: the first bulk row fails with
+    ``EMAIL_ALREADY_EXISTS``, after which the address has an account elsewhere."""
     seat_limit: int | None = None
     oauth_clients: dict[str, str] = field(default_factory=dict)
 
@@ -209,7 +212,26 @@ class FakeEmpowSec:
         for row in rows:
             email = row["email"]
             if self.by_email(email):
-                results.append({"email": email, "status": "skipped", "reason": f"{email} is already a member."})
+                results.append(
+                    {
+                        "email": email,
+                        "status": "skipped",
+                        "code": "ALREADY_MEMBER",
+                        "reason": f"{email} is already a member.",
+                    }
+                )
+            elif email in self.racing:
+                self.racing.discard(email)
+                self.existing_elsewhere.add(email)
+                failed += 1
+                results.append(
+                    {
+                        "email": email,
+                        "status": "failed",
+                        "code": "EMAIL_ALREADY_EXISTS",
+                        "reason": "This email address was registered at the same moment. Send the row again.",
+                    }
+                )
             elif email in self.reserved:
                 failed += 1
                 results.append(

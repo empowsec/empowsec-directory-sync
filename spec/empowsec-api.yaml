@@ -6,7 +6,7 @@
 openapi: 3.1.0
 info:
   title: EmpowSec API
-  version: 1.0.0
+  version: 1.4.0
   summary: Partner (Reseller) API and Company API of the EmpowSec security awareness platform.
   description: |
     Security awareness training, phishing simulations and email security in one platform.
@@ -150,7 +150,7 @@ tags:
     description: |
       Pull company mail-security governance evidence for compliance reviews, cyber insurance questionnaires, and framework crosswalks.
 
-      The governance report requires `reports:read` or `mail_security.governance:read`. The other governance endpoints use `governance:read` or `mail_security.governance:read` (tests and exports: `governance:write` or `mail_security.governance:write`). All of them need the mail_security capability (403 otherwise).
+      The governance report requires `reports:read` or `mail_security.governance:read`. The other governance endpoints use `governance:read` or `mail_security.governance:read` (tests and exports: `governance:write` or `mail_security.governance:write`). Managing SIEM connectors (create, change, pause, resume, delete, retry) needs `governance.siem:write`, which also lists them, shows their deliveries and sends test events. All of them need the mail_security capability (403 otherwise).
     externalDocs:
       url: https://www.empowsec.com/docs/company/governance-reports
 x-tagGroups:
@@ -213,6 +213,7 @@ x-tagGroups:
       | `mail_security.governance:write` | Create governance evidence exports and test governance delivery integrations. |
       | `governance:read` | Read governance evidence, SIEM health, compliance pack status and export status. |
       | `governance:write` | Test governance SIEM connectors and create signed auditor evidence exports. |
+      | `governance.siem:write` | Manage governance SIEM connectors: list, create, change, pause, test, delete and retry failed deliveries. |
       | `*` | Full access to all company resources, except `users:assign_management_roles`. |
     externalDocs:
       - https://www.empowsec.com/docs/company
@@ -857,7 +858,7 @@ paths:
         | `department` | string, max 100 | optional | Optional department name. |
         | `is_active` | boolean | optional (default true) | Whether the user is active in this company. |
 
-        **Errors (422 unless stated):** `INVITATION_SENT` (the address already has an account; an invitation was sent instead and the person joins once they accept), `ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN`, `PARTNER_TEAM_ACCOUNT`, `RESERVED_ADDRESS` (an address of the demo company), `SSO_DOMAIN_CLAIMED` (`error.details.domain_owner.domain`), `SEAT_LIMIT_REACHED` (`error.details.seat_limit_type` says why: `hard` or `partner_pool`), `VALIDATION_ERROR`; an address that is already a member of the company is refused with `{message, errors.email}`; `403 FORBIDDEN` while the company is suspended.
+        **Errors (422 unless stated):** `INVITATION_SENT` (the address already has an account; an invitation was sent instead and the person joins once they accept), `ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN`, `PARTNER_TEAM_ACCOUNT`, `RESERVED_ADDRESS` (an address of the demo company), `SSO_DOMAIN_CLAIMED` (`error.details.domain_owner.domain`), `SEAT_LIMIT_REACHED` (`error.details.seat_limit_type` says why: `hard` or `partner_pool`), `VALIDATION_ERROR`; `ALREADY_MEMBER` (the address is already a member of the company; the answer also keeps `message` and `errors.email`); `403 FORBIDDEN` while the company is suspended.
       security:
         - partnerOAuth: ['users:write']
         - partnerApiKey: ['users:write']
@@ -906,6 +907,9 @@ paths:
                     error: { code: INVITATION_SENT, message: 'jane.doe@acme.example.com already has an account, so we sent them an invitation. They join once they accept it.' }
                     status: invitation_sent
                     invitation: { email: jane.doe@acme.example.com, expires_at: '2026-12-24T10:00:00+00:00', mailed: true }
+                member:
+                  summary: 422 Already a member
+                  value: { message: The email has already been taken., errors: { email: [The email has already been taken.] }, error: { code: ALREADY_MEMBER, message: The email has already been taken. } }
                 seats:
                   summary: 422 Seat limit reached
                   value: { message: Your organization has reached its user limit., error: { code: SEAT_LIMIT_REACHED, message: Your organization has reached its user limit., details: { seat_limit_type: hard, current_seats: 100, seat_limit: 100 } } }
@@ -1553,7 +1557,7 @@ paths:
         | `is_active` | boolean | optional (default true) | Whether the user is active in your company. |
         | `send_invite` | boolean | optional | `true` e-mails a new account an invitation to set its password. An address that already has an account is invited to your company either way, unless it is added directly. |
 
-        **Errors (422):** `ADMIN_PROTECTED`, `INVITATION_SENT`, `ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN`, `PARTNER_TEAM_ACCOUNT`, `RESERVED_ADDRESS` (an address of the demo company), `SSO_DOMAIN_CLAIMED` (`error.details.domain_owner.domain`), `SEAT_LIMIT_REACHED` (`error.details.seat_limit_type`, and `error.details.reseller_contact` for a partner-managed company), `VALIDATION_ERROR`; an address that is already a member is refused with `{message, errors.email}`.
+        **Errors (422):** `ADMIN_PROTECTED`, `INVITATION_SENT`, `ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN`, `PARTNER_TEAM_ACCOUNT`, `RESERVED_ADDRESS` (an address of the demo company), `SSO_DOMAIN_CLAIMED` (`error.details.domain_owner.domain`), `SEAT_LIMIT_REACHED` (`error.details.seat_limit_type`, and `error.details.reseller_contact` for a partner-managed company), `VALIDATION_ERROR`, `ALREADY_MEMBER` (the address is already a member; the answer also keeps `message` and `errors.email`).
       security:
         - companyOAuth: ['users:write']
         - companyApiKey: ['users:write']
@@ -1593,6 +1597,9 @@ paths:
                   - $ref: '#/components/schemas/Error'
                   - $ref: '#/components/schemas/EmailTaken'
               examples:
+                member:
+                  summary: 422 Already a member
+                  value: { message: The email has already been taken., errors: { email: [The email has already been taken.] }, error: { code: ALREADY_MEMBER, message: The email has already been taken. } }
                 admin:
                   summary: 422 Admin protected
                   value: { message: 'An API key cannot grant the Company Admin role, or change the role, name, e-mail address, password or membership of a Company Admin. A Company Admin can do this in the app.', error: { code: ADMIN_PROTECTED, message: 'An API key cannot grant the Company Admin role, or change the role, name, e-mail address, password or membership of a Company Admin. A Company Admin can do this in the app.' } }
@@ -1623,7 +1630,7 @@ paths:
         | `users[].office_location` | string, max 100 | optional | Office location. |
         | `send_invite` | boolean | optional | `true` e-mails every account the request creates an invitation to set its password. |
 
-        Each row of `data.users` has a `status`: `created`, `attached` (an existing account on a domain your company verified, added directly), `invitation_sent`, `skipped` (already a member) or `failed` (with `reason`, and usually a `code`). `data.created` counts created and attached rows. The answer is **201** when at least one user was created or attached, otherwise **422** with the same body. A bulk request that does not fit your seats is refused as a whole (422 `SEAT_LIMIT_REACHED`, with `error.details.requested`). An address on a domain another organization claimed for single sign-on refuses the whole request (422 `SSO_DOMAIN_CLAIMED`): `error.details.blocked_emails` lists `{email, domain}` for each such row, and `error.details.users` the rows that failed for other reasons.
+        Each row of `data.users` has a `status`: `created`, `attached` (an existing account on a domain your company verified, added directly), `invitation_sent`, `skipped` (already a member, code `ALREADY_MEMBER`) or `failed` (with `reason`, and usually a `code`; `EMAIL_ALREADY_EXISTS` when the account was created elsewhere at the same moment: send the row again). `data.created` counts created and attached rows. The answer is **201** when at least one user was created or attached, otherwise **422** with the same body. A bulk request that does not fit your seats is refused as a whole (422 `SEAT_LIMIT_REACHED`, with `error.details.requested`). An address on a domain another organization claimed for single sign-on refuses the whole request (422 `SSO_DOMAIN_CLAIMED`): `error.details.blocked_emails` lists `{email, domain}` for each such row, and `error.details.users` the rows that failed for other reasons.
       security:
         - companyOAuth: ['users:write']
         - companyApiKey: ['users:write']
@@ -1653,12 +1660,16 @@ paths:
               schema:
                 anyOf:
                   - $ref: '#/components/schemas/CompanyBulkResult'
+                  - $ref: '#/components/schemas/CompanyBulkSsoDomainClaimed'
                   - $ref: '#/components/schemas/CompanyValidationError'
                   - $ref: '#/components/schemas/Error'
               examples:
                 sso:
                   summary: 422 SSO domain claimed
                   value: { message: Some email domains are already in use by other organizations. Contact support if you believe this is wrong., error: { code: SSO_DOMAIN_CLAIMED, message: Some email domains are already in use by other organizations. Contact support if you believe this is wrong., details: { blocked_emails: [{ email: john.roe@other.example.com, domain: other.example.com }] } } }
+                sso_with_rows:
+                  summary: 422 SSO domain claimed, other rows refused too
+                  value: { message: Some email domains are already in use by other organizations. Contact support if you believe this is wrong., error: { code: SSO_DOMAIN_CLAIMED, message: Some email domains are already in use by other organizations. Contact support if you believe this is wrong., details: { blocked_emails: [{ email: john.roe@other.example.com, domain: other.example.com }], users: [{ email: kim@verified-elsewhere.example.com, status: failed, code: ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN, reason: This email address belongs to another organization. }] } } }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /api/v1/company/users/{user}:
@@ -2141,13 +2152,13 @@ paths:
       parameters:
         - name: from
           in: query
-          description: Only events on or after this date.
-          schema: { type: string, format: date }
+          description: Only events on or after this moment. A date alone (YYYY-MM-DD) means the start of that day (00:00 UTC); an ISO 8601 date and time (`YYYY-MM-DDTHH:MM[:SS[.ffffff]]` with `Z` or an offset; none means UTC) is used as given. Any other spelling answers 422.
+          schema: { $ref: '#/components/schemas/DateOrDateTime' }
           example: '2026-11-01'
         - name: to
           in: query
-          description: Only events up to this moment; on or after `from`. A date alone (YYYY-MM-DD) means its start (00:00 UTC), so events later that day are left out. Send the next day, or a date and time, to include the whole day.
-          schema: { type: string }
+          description: Only events up to this moment; on or after `from`. A date alone (YYYY-MM-DD) includes that whole day (UTC), also when it is compared with `from` (`from=2026-12-01T10:00:00Z&to=2026-12-01` is valid); a date and time includes events up to and including that moment. Any other spelling, or a `to` before `from`, answers 422.
+          schema: { $ref: '#/components/schemas/DateOrDateTime' }
           example: '2026-12-01'
         - name: capability
           in: query
@@ -2272,6 +2283,102 @@ paths:
         '404': { $ref: '#/components/responses/CompanyNotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/v1/company/governance/siem-connectors:
+    get:
+      tags: ['Company API: Governance Reports']
+      operationId: companyListSiemConnectors
+      summary: List SIEM connectors
+      description: List your organization's SIEM connectors with their status, waiting and failed events and last test. Secrets are never returned; `credentials` only says whether one is set.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+        - companyOAuth: ['governance:read']
+        - companyApiKey: ['governance:read']
+        - companyApiKeyHeader: ['governance:read']
+        - companyOAuth: ['mail_security.governance:read']
+        - companyApiKey: ['mail_security.governance:read']
+        - companyApiKeyHeader: ['mail_security.governance:read']
+      responses:
+        '200':
+          description: SIEM connectors, oldest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SiemConnector' } }
+              examples:
+                ok:
+                  summary: 200 OK
+                  value: { data: [{ id: 7, name: Splunk production, type: splunk_hec, status: active, enabled: true, endpoint_url: 'https://splunk.example.com:8088/…', endpoint_host: 'splunk.example.com:8088', endpoint_url_masked: true, schema_profile: splunk_hec, credentials: { authorization_set: true, signing_secret_set: false }, filters: { capabilities: [], event_types: [], severities: [critical, warning] }, delivery_state: healthy, last_delivery_at: '2026-12-18T09:00:00.000000Z', last_error: null, last_error_at: null, consecutive_failures: 0, next_attempt_at: null, backlog_count: 0, failed_count: 0, dead_letter_count: 0, last_test: { at: '2026-12-18T08:00:00.000000Z', status: passed, http_status: 200, error: null }, created_at: '2026-12-01T08:00:00.000000Z', updated_at: '2026-12-18T09:00:00.000000Z' }] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      tags: ['Company API: Governance Reports']
+      operationId: companyCreateSiemConnector
+      summary: Create a SIEM connector
+      description: |
+        Add a connector. New events that match its filters are sent to it within seconds, one HTTPS request per event. The address must be HTTPS and reachable from the internet; private and internal addresses are refused (422) here and again before every send. Secrets (`token`, `authorization_header`, `signing_secret`) and the address itself are stored encrypted and never returned: hook URLs carry their token in the path or query, so responses show `endpoint_url` only as `scheme://host[:port]` (with `/…` when more was saved) and `endpoint_host`. The change is recorded as a `governance.siem_connector_changed` evidence event, with the API key (`actor_type` `api_key`) or OAuth client (`oauth_client`) that made it as the actor.
+
+        An organization can have at most 10 SIEM connectors; at the limit this answers 422 with `error.code` `SIEM_CONNECTOR_LIMIT_REACHED`. Delete one before adding another.
+
+        | Type | `endpoint_url` | Credential |
+        |---|---|---|
+        | `webhook` | Any HTTPS endpoint | Optional `authorization_header` (full header value) |
+        | `splunk_hec` | `https://<host>:8088/services/collector/event` | `token` (HEC token, sent as `Authorization: Splunk <token>`) |
+        | `sentinel_log_analytics` | Your relay (Logic App or Azure Function) | Optional `authorization_header`; a `sig=` query is kept secret |
+        | `elastic_ecs` | `https://<host>/<index or data stream>/_doc` | `token` (encoded API key, sent as `Authorization: ApiKey <key>`) |
+
+        With a `signing_secret`, each request carries `X-EmpowSec-Signature: sha256=<HMAC-SHA256 of the body>`.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SiemConnectorCreate' }
+            examples:
+              splunk:
+                summary: Splunk HTTP Event Collector
+                value: { name: Splunk production, type: splunk_hec, endpoint_url: 'https://splunk.example.com:8088/services/collector/event', token: 11111111-2222-3333-4444-555555555555, filters: { severities: [warning, critical] } }
+      responses:
+        '201':
+          description: The connector.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/SiemConnector' }
+              examples:
+                created:
+                  summary: 201 Created
+                  value: { data: { id: 7, name: Splunk production, type: splunk_hec, status: active, enabled: true, endpoint_url: 'https://splunk.example.com:8088/…', endpoint_host: 'splunk.example.com:8088', endpoint_url_masked: true, schema_profile: splunk_hec, credentials: { authorization_set: true, signing_secret_set: false }, filters: { capabilities: [], event_types: [], severities: [critical, warning] }, delivery_state: healthy, last_delivery_at: null, last_error: null, last_error_at: null, consecutive_failures: 0, next_attempt_at: null, backlog_count: 0, failed_count: 0, dead_letter_count: 0, last_test: { at: null, status: null, http_status: null, error: null }, created_at: '2026-12-18T08:00:00.000000Z', updated_at: '2026-12-18T08:00:00.000000Z' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '422':
+          description: Validation failed (`VALIDATION_ERROR`), for example an address that is not public HTTPS, or the organization already has 10 connectors (`SIEM_CONNECTOR_LIMIT_REACHED`, without `errors`).
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CompanyValidationError'
+                  - $ref: '#/components/schemas/Error'
+              examples:
+                address:
+                  summary: 422 Private address
+                  value: { message: 'Governance webhook URLs cannot point to localhost, private, or reserved network addresses.', errors: { endpoint_url: ['Governance webhook URLs cannot point to localhost, private, or reserved network addresses.'] }, error: { code: VALIDATION_ERROR, message: 'Governance webhook URLs cannot point to localhost, private, or reserved network addresses.' } }
+                limit:
+                  summary: 422 Connector limit reached
+                  value: { message: 'Your organization already has 10 SIEM connectors, the most it can have. Delete one before adding another.', error: { code: SIEM_CONNECTOR_LIMIT_REACHED, message: 'Your organization already has 10 SIEM connectors, the most it can have. Delete one before adding another.' } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/v1/company/governance/siem-connectors/health:
     get:
       tags: ['Company API: Governance Reports']
@@ -2303,20 +2410,227 @@ paths:
         '403': { $ref: '#/components/responses/GovernanceForbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
-  /api/v1/company/governance/siem-connectors/{connector}/test:
+  /api/v1/company/governance/siem-connectors/{connector}:
     parameters:
-      - name: connector
+      - $ref: '#/components/parameters/SiemConnectorPath'
+    get:
+      tags: ['Company API: Governance Reports']
+      operationId: companyGetSiemConnector
+      summary: Get a SIEM connector
+      description: Get one connector. A connector of another organization answers 404.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+        - companyOAuth: ['governance:read']
+        - companyApiKey: ['governance:read']
+        - companyApiKeyHeader: ['governance:read']
+        - companyOAuth: ['mail_security.governance:read']
+        - companyApiKey: ['mail_security.governance:read']
+        - companyApiKeyHeader: ['mail_security.governance:read']
+      responses:
+        '200': { $ref: '#/components/responses/SiemConnectorResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    patch:
+      tags: ['Company API: Governance Reports']
+      operationId: companyUpdateSiemConnector
+      summary: Update a SIEM connector
+      description: Change the name, address, credentials or filters. Send only what changes; an empty or missing secret or `endpoint_url` keeps the saved one (the address is write-only, so send the full new address to change it), `remove_signing_secret` / `remove_authorization_header` remove it. The type cannot be changed. A new address or credential clears the connector's wait after failures and sends waiting events right away.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SiemConnectorUpdate' }
+            examples:
+              rename:
+                summary: Rename and drop the signing secret
+                value: { name: Splunk EU, remove_signing_secret: true }
+      responses:
+        '200': { $ref: '#/components/responses/SiemConnectorResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '422': { $ref: '#/components/responses/CompanyValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      tags: ['Company API: Governance Reports']
+      operationId: companyDeleteSiemConnector
+      summary: Delete a SIEM connector
+      description: Delete the connector and its credentials. Events that have not reached it yet are dropped; the record of delivered events is kept.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+      responses:
+        '204':
+          description: Deleted.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/company/governance/siem-connectors/{connector}/pause:
+    parameters:
+      - $ref: '#/components/parameters/SiemConnectorPath'
+    post:
+      tags: ['Company API: Governance Reports']
+      operationId: companyPauseSiemConnector
+      summary: Pause a SIEM connector
+      description: Stop sending at once. Events already waiting are kept (their attempts are not used up) and go out on resume; events recorded while paused are not queued for the connector.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+      responses:
+        '200': { $ref: '#/components/responses/SiemConnectorResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/company/governance/siem-connectors/{connector}/resume:
+    parameters:
+      - $ref: '#/components/parameters/SiemConnectorPath'
+    post:
+      tags: ['Company API: Governance Reports']
+      operationId: companyResumeSiemConnector
+      summary: Resume a SIEM connector
+      description: Start sending again, beginning with the events that waited.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+      responses:
+        '200': { $ref: '#/components/responses/SiemConnectorResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/company/governance/siem-connectors/{connector}/deliveries:
+    parameters:
+      - $ref: '#/components/parameters/SiemConnectorPath'
+    get:
+      tags: ['Company API: Governance Reports']
+      operationId: companyListSiemDeliveries
+      summary: List a connector's deliveries
+      description: The connector's deliveries, newest first. `failed` will be tried again at `next_attempt_at`; `dead_letter` gave up (after the maximum attempts, or because the SIEM refused that one event); `disabled` was not sent.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+        - companyOAuth: ['governance:read']
+        - companyApiKey: ['governance:read']
+        - companyApiKeyHeader: ['governance:read']
+        - companyOAuth: ['mail_security.governance:read']
+        - companyApiKey: ['mail_security.governance:read']
+        - companyApiKeyHeader: ['mail_security.governance:read']
+      parameters:
+        - name: status
+          in: query
+          description: Only deliveries with this status.
+          schema: { type: string, enum: [pending, sending, delivered, failed, dead_letter, disabled] }
+          example: dead_letter
+        - name: limit
+          in: query
+          description: Number of deliveries, 1-250 (default 50).
+          schema: { type: integer, minimum: 1, maximum: 250, default: 50 }
+          example: 50
+      responses:
+        '200':
+          description: Deliveries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SiemDelivery' } }
+              examples:
+                ok:
+                  summary: 200 OK
+                  value: { data: [{ id: 9001, connector_id: 7, event_id: 01JEXAMPLEULID0000000000000, event_type: phishing.clicked, status: dead_letter, attempt_count: 1, max_attempts: 6, response_status: 400, last_error: 'HTTP 400: mapping error', next_attempt_at: null, delivered_at: null, dead_lettered_at: '2026-12-18T09:00:00.000000Z', created_at: '2026-12-18T08:59:58.000000Z', updated_at: '2026-12-18T09:00:00.000000Z' }] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '422': { $ref: '#/components/responses/CompanyValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/company/governance/siem-connectors/{connector}/deliveries/retry:
+    parameters:
+      - $ref: '#/components/parameters/SiemConnectorPath'
+    post:
+      tags: ['Company API: Governance Reports']
+      operationId: companyRetrySiemDeliveries
+      summary: Retry a connector's failed deliveries
+      description: Queue every `failed`, `dead_letter` and `disabled` delivery of the connector again, each with a fresh set of attempts, and send them now (or on resume, when paused). Expired events are not resent.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+      responses:
+        '202': { $ref: '#/components/responses/SiemRetryAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/company/governance/siem-connectors/{connector}/deliveries/{delivery}/retry:
+    parameters:
+      - $ref: '#/components/parameters/SiemConnectorPath'
+      - name: delivery
         in: path
         required: true
-        description: SIEM connector ID (from the health list).
+        description: Delivery ID (from the deliveries list).
         schema: { type: integer }
-        example: 7
+        example: 9001
+    post:
+      tags: ['Company API: Governance Reports']
+      operationId: companyRetrySiemDelivery
+      summary: Retry one delivery
+      description: Queue one `failed`, `dead_letter` or `disabled` delivery again with a fresh set of attempts. `retried` is 0 when the delivery was not in one of those states or has expired.
+      security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
+      responses:
+        '202': { $ref: '#/components/responses/SiemRetryAccepted' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/company/governance/siem-connectors/{connector}/test:
+    parameters:
+      - $ref: '#/components/parameters/SiemConnectorPath'
     post:
       tags: ['Company API: Governance Reports']
       operationId: companyTestSiemConnector
       summary: Test a SIEM connector
-      description: Check a SIEM connector's configuration. The HTTP status is 200; `data.status` carries the test result (`202` accepted, `422` configuration problem) and `data.body` the explanation.
+      description: |
+        Send one real test event now and return the endpoint's answer. The event has the type `governance.siem_test` and the same format, headers and signature as a real event, plus the header `X-EmpowSec-Governance-Test: true`; `X-EmpowSec-Governance-Delivery` is `0`. It is not stored as evidence and not retried.
+
+        The HTTP status is 200 whatever the endpoint answered: `data.ok` says whether it accepted the event, `data.status` is its HTTP status (`null` when nothing was sent or nothing answered), `data.body` the start of its answer (secrets removed), `data.error` the reason it failed and `data.error_code` the kind of failure:
+
+        | `error_code` | `status` | Meaning |
+        |---|---|---|
+        | `null` | 2xx | Passed. |
+        | `NOT_SENT` | `null` | EmpowSec refused to send: the address is missing, not public HTTPS, private or internal, or the connector type is not delivered. `error` reads `Not sent: <reason>`. |
+        | `NO_RESPONSE` | `null` | The endpoint could not be reached, for example `Could not connect to the endpoint (error 7)`. |
+        | `HTTP_ERROR` | its HTTP status | The endpoint answered outside 2xx. |
+
+        A passing test also ends the connector's pause after failed deliveries (`next_attempt_at` cleared, `consecutive_failures` 0, `status` active) and sends waiting events right away. Up to 5 tests per connector a minute and 30 per organization an hour (429 with `Retry-After` beyond that). Each test is recorded as a `governance.siem_connector_changed` evidence event.
       security:
+        - companyOAuth: ['governance.siem:write']
+        - companyApiKey: ['governance.siem:write']
+        - companyApiKeyHeader: ['governance.siem:write']
         - companyOAuth: ['governance:write']
         - companyApiKey: ['governance:write']
         - companyApiKeyHeader: ['governance:write']
@@ -2332,27 +2646,23 @@ paths:
                 type: object
                 required: [data]
                 properties:
-                  data:
-                    type: object
-                    required: [status, body]
-                    properties:
-                      status: { type: integer, enum: [202, 422] }
-                      body: { type: string }
+                  data: { $ref: '#/components/schemas/SiemTestResult' }
               examples:
-                ok:
-                  summary: 200 OK
-                  value: { data: { status: 202, body: Connector configuration accepted for Laravel-managed SIEM delivery. } }
+                accepted:
+                  summary: 200 OK, the endpoint accepted the event
+                  value: { data: { ok: true, status: 200, body: '{"text":"Success","code":0}', error: null, error_code: null, event_id: 01JEXAMPLEULID0000000000000, event_type: governance.siem_test, tested_at: '2026-12-18T10:00:00.000000Z' } }
+                refused:
+                  summary: 200 OK, the endpoint refused the credentials
+                  value: { data: { ok: false, status: 403, body: '{"text":"Invalid token","code":4}', error: 'HTTP 403: {"text":"Invalid token","code":4}', error_code: HTTP_ERROR, event_id: 01JEXAMPLEULID0000000000000, event_type: governance.siem_test, tested_at: '2026-12-18T10:00:00.000000Z' } }
+                unreachable:
+                  summary: 200 OK, the endpoint could not be reached
+                  value: { data: { ok: false, status: null, body: Could not connect to the endpoint (error 7), error: Could not connect to the endpoint (error 7), error_code: NO_RESPONSE, event_id: 01JEXAMPLEULID0000000000000, event_type: governance.siem_test, tested_at: '2026-12-18T10:00:00.000000Z' } }
+                not_sent:
+                  summary: 200 OK, EmpowSec did not send (address refused)
+                  value: { data: { ok: false, status: null, body: 'Not sent: Governance webhook URLs cannot point to localhost, private, or reserved network addresses.', error: 'Not sent: Governance webhook URLs cannot point to localhost, private, or reserved network addresses.', error_code: NOT_SENT, event_id: 01JEXAMPLEULID0000000000000, event_type: governance.siem_test, tested_at: '2026-12-18T10:00:00.000000Z' } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/GovernanceForbidden' }
-        '404':
-          description: The connector does not exist or belongs to another company.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              examples:
-                missing:
-                  summary: 404 Not found
-                  value: { message: The requested resource was not found., error: { code: NOT_FOUND, message: The requested resource was not found. } }
+        '404': { $ref: '#/components/responses/CompanyNotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /api/v1/company/governance/evidence-exports:
@@ -2360,7 +2670,7 @@ paths:
       tags: ['Company API: Governance Reports']
       operationId: companyListEvidenceExports
       summary: List evidence exports
-      description: List evidence exports and their status (latest 100).
+      description: List evidence exports and their status (latest 100). `status` is `expired` as soon as `expires_at` has passed; the file and the record are deleted the following night. Download a `ready` export with `GET /api/v1/company/governance/evidence-exports/{export}/download`.
       security:
         - companyOAuth: ['governance:read']
         - companyApiKey: ['governance:read']
@@ -2390,12 +2700,12 @@ paths:
       operationId: companyCreateEvidenceExport
       summary: Create an evidence export
       description: |
-        Create a signed evidence export for auditors. Answers **202 Accepted**.
+        Create an evidence export for auditors: a JSON bundle of up to 5,000 evidence events (oldest first) with the SHA-256 checksum of the file (`checksum_sha256`). Answers **202 Accepted**; the export is `ready` at once and can be downloaded with `GET /api/v1/company/governance/evidence-exports/{export}/download` until `expires_at` (the governance retention period).
 
         | Field | Type | Required | Description |
         |---|---|---|---|
-        | `from` | date (YYYY-MM-DD) | optional | Only evidence on or after this date. |
-        | `to` | date (YYYY-MM-DD) | optional | Only evidence up to this moment; on or after `from`. A date alone means its start (00:00 UTC), so evidence from later that day is left out. |
+        | `from` | date (YYYY-MM-DD) or ISO 8601 date-time | optional | Only evidence on or after this moment. A date alone means the start of that day (00:00 UTC); a date and time is `YYYY-MM-DDTHH:MM[:SS[.ffffff]]` with `Z` or an offset (`+02:00` or `+0200`; none means UTC). Other spellings answer 422. |
+        | `to` | date (YYYY-MM-DD) or ISO 8601 date-time | optional | Only evidence up to this moment; on or after `from`. A date alone includes that whole day (UTC), also when compared with `from` (`from` `2026-12-01T10:00:00Z` with `to` `2026-12-01` is valid); a date and time includes evidence up to and including that moment. |
         | `capability` | string, max 40 | optional | Only evidence of this capability. |
         | `event_type` | string, max 120 | optional | Only evidence of this event type. |
         | `pack_id` | integer | optional | Export for one compliance pack; it must exist and be enabled for your company (otherwise 422). |
@@ -2413,8 +2723,8 @@ paths:
             schema:
               type: object
               properties:
-                from: { type: [string, 'null'], format: date }
-                to: { type: [string, 'null'], format: date }
+                from: { anyOf: [{ $ref: '#/components/schemas/DateOrDateTime' }, { type: 'null' }] }
+                to: { anyOf: [{ $ref: '#/components/schemas/DateOrDateTime' }, { type: 'null' }] }
                 capability: { type: [string, 'null'], maxLength: 40 }
                 event_type: { type: [string, 'null'], maxLength: 120 }
                 pack_id: { type: [integer, 'null'] }
@@ -2443,7 +2753,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/GovernanceForbidden' }
         '422':
-          description: Invalid fields, or the compliance pack is not enabled for your company.
+          description: Invalid fields (for example a date in another format, or `to` before `from`), or the compliance pack is not enabled for your company.
           content:
             application/json:
               schema:
@@ -2454,6 +2764,99 @@ paths:
                 pack:
                   summary: 422 Pack not enabled
                   value: { message: Compliance pack exports require an enabled company compliance pack., error: { code: VALIDATION_ERROR, message: Compliance pack exports require an enabled company compliance pack. } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/company/governance/evidence-exports/{export}/download:
+    parameters:
+      - $ref: '#/components/parameters/EvidenceExportPath'
+    get:
+      tags: ['Company API: Governance Reports']
+      operationId: companyDownloadEvidenceExport
+      summary: Download an evidence export
+      description: |
+        The file of one of your evidence exports: the JSON bundle exactly as stored, as an attachment named `empowsec-evidence-export-{id}-{YYYY-MM-DD}.json` (the day it was created), with `Cache-Control: no-store`.
+
+        **Check the file:** compute the SHA-256 of the body you received (after any gzip or brotli decoding) and compare it with `X-EmpowSec-Checksum-SHA256`, the same value as `checksum_sha256` in the export list. `metadata.signed` in the list means EmpowSec also seals each file with a key only EmpowSec holds; that seal is not part of the download and cannot be checked outside EmpowSec, so use the checksum.
+
+        Each download is recorded as a `governance.evidence_export_downloaded` evidence event (which your SIEM connectors receive as well), with the credential that downloaded it as the actor: `actor_type` `api_key` (`actor_id` the key's ID, never the key) or `oauth_client` (`actor_id` the client ID), and its name in `payload.api_credential_name`.
+
+        | Status | `error.code` | Meaning |
+        |---|---|---|
+        | 404 | `NOT_FOUND` | No export with this ID in your company. |
+        | 409 | `EXPORT_NOT_READY` | The export is pending or failed. |
+        | 410 | `EXPORT_EXPIRED` | Past `expires_at`; the file is deleted the following night. Create a new export. |
+        | 410 | `EXPORT_FILE_UNAVAILABLE` | The file is no longer available. Create a new export. |
+      security:
+        - companyOAuth: ['governance:read']
+        - companyApiKey: ['governance:read']
+        - companyApiKeyHeader: ['governance:read']
+        - companyOAuth: ['mail_security.governance:read']
+        - companyApiKey: ['mail_security.governance:read']
+        - companyApiKeyHeader: ['mail_security.governance:read']
+      responses:
+        '200':
+          description: 'The JSON file of the export (`Content-Disposition: attachment`).'
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename=empowsec-evidence-export-{id}-{YYYY-MM-DD}.json`'
+              schema: { type: string }
+              example: attachment; filename=empowsec-evidence-export-16-2026-11-30.json
+            X-EmpowSec-Checksum-SHA256:
+              description: SHA-256 (hex) of the file, the `checksum_sha256` of the export list. Compare it with the SHA-256 of the body you received.
+              schema: { type: string, pattern: '^[0-9a-f]{64}$' }
+              example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+            Cache-Control:
+              description: '`no-store` (with `private`).'
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EvidenceExportBundle' }
+              examples:
+                bundle:
+                  summary: 200 OK
+                  value:
+                    schema_version: '2026-05-19'
+                    generated_at: '2026-11-30T08:10:00.000000Z'
+                    company: { id: 42, name: Example Corp }
+                    pack: { id: 3, slug: soc2, version: '2017', framework: SOC 2 }
+                    filters: { from: '2026-11-01', to: '2026-11-30' }
+                    privacy: { profile: hash_redact, full_message_exported: false, attachment_contents_exported: false }
+                    events:
+                      - { id: 01JEXAMPLEULID0000000000000, event_type: mail.quarantine_held, capability: mail_security, severity: warning, occurred_at: '2026-11-12T09:30:00.000000Z', payload_hash: 0b5b0a8a6b6f4b1f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b, checksum_sha256: 1f2e3d4c5b6a79880f1e2d3c4b5a69788f7e6d5c4b3a29180f1e2d3c4b5a6978 }
+                    generated_by: { user_id: 12, email_hash: 5d41402abc4b2a76b9719d911017c592ae0f3b5c8f5e6a8b3c7d1e2f4a6b8c0d }
+                    disclaimer: Compliance pack mappings are product reporting mappings and are not legal advice.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/GovernanceForbidden' }
+        '404':
+          description: No export with this ID in your company (`NOT_FOUND`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                missing:
+                  summary: 404 Not found
+                  value: { message: Evidence export not found., error: { code: NOT_FOUND, message: Evidence export not found. } }
+        '409':
+          description: The export is not ready (`EXPORT_NOT_READY`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                notReady:
+                  summary: 409 Not ready
+                  value: { message: This evidence export is not ready for download., error: { code: EXPORT_NOT_READY, message: This evidence export is not ready for download. } }
+        '410':
+          description: The export has expired (`EXPORT_EXPIRED`) or its file is no longer available (`EXPORT_FILE_UNAVAILABLE`). Create a new export.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                expired:
+                  summary: 410 Expired
+                  value: { message: This evidence export has expired. Create a new export., error: { code: EXPORT_EXPIRED, message: This evidence export has expired. Create a new export. } }
+                fileUnavailable:
+                  summary: 410 File no longer available
+                  value: { message: The file of this evidence export is no longer available. Create a new export., error: { code: EXPORT_FILE_UNAVAILABLE, message: The file of this evidence export is no longer available. Create a new export. } }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
 components:
@@ -2503,6 +2906,7 @@ components:
             'mail_security.governance:write': Create governance evidence exports and test governance delivery integrations.
             'governance:read': Read governance evidence, SIEM health, compliance pack status and export status.
             'governance:write': Test governance SIEM connectors and create signed auditor evidence exports.
+            'governance.siem:write': 'Manage governance SIEM connectors: list, create, change, pause, test, delete and retry failed deliveries.'
             '*': Full access to all company resources, except users:assign_management_roles.
     companyApiKey:
       type: http
@@ -2568,6 +2972,20 @@ components:
       description: User ID (a member of your company).
       schema: { type: integer }
       example: 42
+    SiemConnectorPath:
+      name: connector
+      in: path
+      required: true
+      description: SIEM connector ID (from the connector list).
+      schema: { type: integer }
+      example: 7
+    EvidenceExportPath:
+      name: export
+      in: path
+      required: true
+      description: Evidence export ID (from the export list).
+      schema: { type: integer }
+      example: 16
 
   headers:
     RetryAfter:
@@ -2658,6 +3076,36 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { message: Too many requests. Please try again later., error: { code: TOO_MANY_REQUESTS, message: Too many requests. Please try again later. } }
+    SiemConnectorResult:
+      description: The connector.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: '#/components/schemas/SiemConnector' }
+          examples:
+            ok:
+              summary: 200 OK
+              value: { data: { id: 7, name: Splunk production, type: splunk_hec, status: failing, enabled: true, endpoint_url: 'https://splunk.example.com:8088/…', endpoint_host: 'splunk.example.com:8088', endpoint_url_masked: true, schema_profile: splunk_hec, credentials: { authorization_set: true, signing_secret_set: false }, filters: { capabilities: [], event_types: [], severities: [] }, delivery_state: degraded, last_delivery_at: '2026-12-18T09:00:00.000000Z', last_error: 'HTTP 503: Service Unavailable', last_error_at: '2026-12-18T09:30:00.000000Z', consecutive_failures: 2, next_attempt_at: '2026-12-18T09:34:00.000000Z', backlog_count: 41, failed_count: 1, dead_letter_count: 0, last_test: { at: '2026-12-18T08:00:00.000000Z', status: passed, http_status: 200, error: null }, created_at: '2026-12-01T08:00:00.000000Z', updated_at: '2026-12-18T09:30:00.000000Z' } }
+    SiemRetryAccepted:
+      description: The deliveries are queued again.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [retried]
+                properties:
+                  retried: { type: integer, minimum: 0, description: 'Number of deliveries queued again.' }
+          examples:
+            ok:
+              summary: 202 Accepted
+              value: { data: { retried: 3 } }
     PartnerValidationFailed:
       description: Validation failed (`VALIDATION_ERROR`); `error.details` lists the fields.
       content:
@@ -2788,13 +3236,19 @@ components:
             message: { type: string }
     EmailTaken:
       type: object
-      description: The address is already a member of the company.
-      required: [message, errors]
+      description: The address is already a member of the company (`ALREADY_MEMBER`).
+      required: [message, errors, error]
       properties:
         message: { type: string }
         errors:
           type: object
           additionalProperties: { type: array, items: { type: string } }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, enum: [ALREADY_MEMBER] }
+            message: { type: string }
     InvitationSent:
       type: object
       description: The address already has an account; an invitation was sent instead (`INVITATION_SENT`) and the person joins once they accept.
@@ -3334,15 +3788,52 @@ components:
             failed: { type: integer }
             users:
               type: array
-              items:
-                type: object
-                required: [email, status]
-                properties:
-                  id: { type: integer, description: Only for `created` and `attached` rows. }
-                  email: { type: string }
-                  status: { type: string, enum: [created, attached, invitation_sent, skipped, failed] }
-                  code: { type: string, description: 'The refusal code of a `failed` row, for example `ADMIN_PROTECTED`, `MANAGEMENT_ROLE_SCOPE_REQUIRED`, `ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN` or `PARTNER_TEAM_ACCOUNT`.' }
-                  reason: { type: string }
+              items: { $ref: '#/components/schemas/CompanyBulkRow' }
+
+    DateOrDateTime:
+      description: 'A date (`YYYY-MM-DD`) or an ISO 8601 date and time `YYYY-MM-DDTHH:MM[:SS[.ffffff]]` with `Z` or an offset (`+02:00` or `+0200`; none means UTC; a space instead of `T` is accepted too, as RFC 3339 allows), for example `2026-11-30T23:59:59+00:00`. Other spellings (`2026/12/01`, `Dec 1 2026`, `tomorrow`) and impossible dates (`2026-02-30`) answer 422 `VALIDATION_ERROR`.'
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}([Tt ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d{1,6})?)?([Zz]|[+-]([01]\d|2[0-3]):?[0-5]\d)?)?$'
+      example: '2026-11-30T23:59:59+00:00'
+    CompanyBulkRow:
+      type: object
+      description: One row of a bulk request.
+      required: [email, status]
+      properties:
+        id: { type: integer, description: Only for `created` and `attached` rows. }
+        email: { type: string }
+        status: { type: string, enum: [created, attached, invitation_sent, skipped, failed] }
+        code: { type: string, description: 'The refusal code of a `failed` row, for example `ADMIN_PROTECTED`, `MANAGEMENT_ROLE_SCOPE_REQUIRED`, `ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN`, `PARTNER_TEAM_ACCOUNT` or `EMAIL_ALREADY_EXISTS` (the account was created elsewhere at the same moment; send the row again). A `skipped` row has `ALREADY_MEMBER`.' }
+        reason: { type: string }
+    CompanyBulkSsoDomainClaimed:
+      type: object
+      description: 'The whole bulk request was refused (`SSO_DOMAIN_CLAIMED`): at least one address is on a domain another organization uses for single sign-on. Nothing was created or invited. The answer never names that organization.'
+      required: [message, error]
+      properties:
+        message: { type: string }
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string, enum: [SSO_DOMAIN_CLAIMED] }
+            message: { type: string }
+            details:
+              type: object
+              required: [blocked_emails]
+              properties:
+                blocked_emails:
+                  type: array
+                  description: Each refused address with its domain, and nothing else.
+                  items:
+                    type: object
+                    required: [email, domain]
+                    properties:
+                      email: { type: string }
+                      domain: { type: string }
+                users:
+                  type: array
+                  description: 'Only when other rows were refused too (for example `ADDRESS_ON_OTHER_ORGANIZATION_DOMAIN`): those rows, in the row format of a 201 (`status` is `failed`, with `code` and `reason`), so every row can be fixed before sending the request again.'
+                  items: { $ref: '#/components/schemas/CompanyBulkRow' }
 
     UserTraining:
       type: object
@@ -3799,8 +4290,8 @@ components:
         source_type: { type: [string, 'null'] }
         severity: { type: [string, 'null'] }
         occurred_at: { type: [string, 'null'], format: date-time }
-        actor_type: { type: [string, 'null'] }
-        actor_id: { type: [string, 'null'], description: 'The actor''s ID, as a string (null under strict redaction).' }
+        actor_type: { type: [string, 'null'], description: 'Who acted: `user`, `system`, `api_key` (a change made through the Company API with an API key) or `oauth_client` (with an OAuth client). For `api_key` and `oauth_client` the payload carries `api_credential_name`, the name your organization gave the key or client.' }
+        actor_id: { type: [string, 'null'], description: 'The actor''s ID, as a string: the user ID, the API key''s ID (never the key) or the OAuth client ID. Null under the `strict_redact` privacy profile.' }
         actor_email_hash: { type: [string, 'null'], description: SHA-256 of the actor's e-mail address. }
         resource_type: { type: [string, 'null'] }
         resource_id: { type: [string, 'null'] }
@@ -3879,9 +4370,120 @@ components:
         last_test_at: { type: [string, 'null'], format: date-time }
         last_test_status: { type: [string, 'null'] }
         last_delivery_at: { type: [string, 'null'], format: date-time }
-        pending_deliveries_count: { type: integer }
-        failed_deliveries_count: { type: integer }
+        pending_deliveries_count: { type: integer, description: 'Events waiting to be sent, not counting deliveries past their expiry (the evidence retention; never sent, deleted nightly).' }
+        failed_deliveries_count: { type: integer, description: 'Deliveries that can be retried, not counting those past their expiry.' }
         dead_letter_count: { type: [integer, 'null'] }
+    SiemConnector:
+      type: object
+      description: A SIEM connector. Secrets are never returned.
+      required: [id, name, type, status, enabled, endpoint_url, endpoint_host, endpoint_url_masked, schema_profile, credentials, filters, delivery_state, last_delivery_at, last_error, last_error_at, consecutive_failures, next_attempt_at, backlog_count, failed_count, dead_letter_count, last_test, created_at, updated_at]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        type: { type: string, description: 'Connectors created here are `webhook`, `splunk_hec`, `sentinel_log_analytics` or `elastic_ecs`; older connectors may carry another type, which is not delivered.' }
+        status: { type: string, enum: [active, paused, failing], description: '`failing`: the last request was not accepted and the connector waits until `next_attempt_at`.' }
+        enabled: { type: boolean, description: 'False while paused.' }
+        endpoint_url: { type: [string, 'null'], description: 'Where events go, never the full address (hook URLs carry their token in the path or query): only `scheme://host[:port]`, followed by `/…` when the saved address has a path, query or fragment. For example `https://splunk.example.com:8088/…`.' }
+        endpoint_host: { type: [string, 'null'], description: 'The host of the address, with `:port` when one was given, for example `splunk.example.com:8088`.' }
+        endpoint_url_masked: { type: boolean, description: 'True when the saved address has a path, query or fragment that is not shown.' }
+        schema_profile: { type: [string, 'null'] }
+        credentials:
+          type: object
+          required: [authorization_set, signing_secret_set]
+          properties:
+            authorization_set: { type: boolean, description: 'A token or Authorization header is saved.' }
+            signing_secret_set: { type: boolean }
+        filters: { $ref: '#/components/schemas/SiemConnectorFilters' }
+        delivery_state: { type: [string, 'null'], description: 'For example `healthy`, `degraded` or `dead_letter`.' }
+        last_delivery_at: { type: [string, 'null'], format: date-time }
+        last_error: { type: [string, 'null'], description: 'The last failure, for example `HTTP 503: Service Unavailable`.' }
+        last_error_at: { type: [string, 'null'], format: date-time }
+        consecutive_failures: { type: integer }
+        next_attempt_at: { type: [string, 'null'], format: date-time, description: 'Set only while the connector waits after failures.' }
+        backlog_count: { type: integer, description: 'Events waiting to be sent (pending, sending or failed and due again). Deliveries past their expiry (the evidence retention) are not counted; they are never sent and are deleted nightly.' }
+        failed_count: { type: integer, description: 'Deliveries that can be retried (failed, dead_letter or disabled), not counting those past their expiry.' }
+        dead_letter_count: { type: [integer, 'null'] }
+        last_test:
+          type: object
+          required: [at, status, http_status, error]
+          properties:
+            at: { type: [string, 'null'], format: date-time }
+            status: { type: [string, 'null'], description: '`passed` or `failed`; null before the first test.' }
+            http_status: { type: [integer, 'null'], description: 'The HTTP status the endpoint answered; null when it could not be reached or EmpowSec did not send the test.' }
+            error: { type: [string, 'null'], description: 'Why the last test failed, for example `HTTP 403: ...`, `Could not connect to the endpoint (error 7)` or `Not sent: <reason>`.' }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+    SiemConnectorFilters:
+      type: object
+      description: Which events the connector receives. An empty list means all; an event is sent when it matches every non-empty list.
+      required: [capabilities, event_types, severities]
+      properties:
+        capabilities: { type: array, items: { type: string, enum: [phishing, training, risk, mail_security, governance] } }
+        event_types: { type: array, items: { type: string }, description: 'Evidence event types, for example `phishing.clicked`.' }
+        severities: { type: array, items: { type: string, enum: [info, warning, critical] } }
+    SiemConnectorFiltersInput:
+      type: object
+      additionalProperties: false
+      properties:
+        capabilities: { type: array, items: { type: string, enum: [phishing, training, risk, mail_security, governance] } }
+        event_types: { type: array, items: { type: string } }
+        severities: { type: array, items: { type: string, enum: [info, warning, critical] } }
+    SiemConnectorCreate:
+      type: object
+      required: [name, type, endpoint_url]
+      properties:
+        name: { type: string, maxLength: 120 }
+        type: { type: string, enum: [webhook, splunk_hec, sentinel_log_analytics, elastic_ecs] }
+        endpoint_url: { type: string, format: uri, maxLength: 2000, description: 'Public HTTPS address.' }
+        token: { type: string, maxLength: 4096, description: 'Required for `splunk_hec` (HEC token) and `elastic_ecs` (encoded API key); not accepted for the other types.' }
+        authorization_header: { type: string, maxLength: 4096, description: 'Optional full Authorization header value for `webhook` and `sentinel_log_analytics`.' }
+        signing_secret: { type: string, minLength: 16, maxLength: 512, description: 'Optional. Each request then carries `X-EmpowSec-Signature: sha256=<HMAC-SHA256 of the body>`.' }
+        filters: { $ref: '#/components/schemas/SiemConnectorFiltersInput' }
+    SiemConnectorUpdate:
+      type: object
+      description: Send only the fields that change. `type` cannot be changed.
+      properties:
+        name: { type: string, maxLength: 120 }
+        endpoint_url: { type: [string, 'null'], format: uri, maxLength: 2000, description: 'Empty or missing keeps the saved address (responses never show it in full). To change it, send the full new address, and the saved token or Authorization value again.' }
+        token: { type: [string, 'null'], maxLength: 4096, description: 'Empty keeps the saved token.' }
+        authorization_header: { type: [string, 'null'], maxLength: 4096, description: 'Empty keeps the saved value.' }
+        remove_authorization_header: { type: boolean }
+        signing_secret: { type: [string, 'null'], minLength: 16, maxLength: 512, description: 'Empty keeps the saved secret.' }
+        remove_signing_secret: { type: boolean }
+        filters: { $ref: '#/components/schemas/SiemConnectorFiltersInput' }
+    SiemDelivery:
+      type: object
+      required: [id, connector_id, event_id, event_type, status, attempt_count, max_attempts, response_status, last_error, next_attempt_at, delivered_at, dead_lettered_at, created_at, updated_at]
+      properties:
+        id: { type: integer }
+        connector_id: { type: [integer, 'null'] }
+        event_id: { type: [string, 'null'], description: 'ID of the evidence event (as in the evidence list).' }
+        event_type: { type: string }
+        status: { type: string, enum: [pending, sending, delivered, failed, dead_letter, disabled] }
+        attempt_count: { type: integer }
+        max_attempts: { type: integer }
+        response_status: { type: [integer, 'null'], description: 'The HTTP status of the last attempt; null when the endpoint could not be reached or EmpowSec did not send (address refused).' }
+        last_error: { type: [string, 'null'], description: 'For example `HTTP 400: mapping error`, `Could not connect to the endpoint (error 7)`, or `Not sent: <reason>` when EmpowSec refused to send (the address is not public HTTPS).' }
+        next_attempt_at: { type: [string, 'null'], format: date-time, description: 'Set for `failed` deliveries.' }
+        delivered_at: { type: [string, 'null'], format: date-time }
+        dead_lettered_at: { type: [string, 'null'], format: date-time }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+    SiemTestResult:
+      type: object
+      required: [ok, status, body, error, error_code, event_id, event_type, tested_at]
+      properties:
+        ok: { type: boolean, description: 'The endpoint accepted the test event (HTTP 2xx).' }
+        status: { type: [integer, 'null'], description: 'The HTTP status the endpoint answered; null when nothing was sent (`NOT_SENT`) or the endpoint could not be reached (`NO_RESPONSE`).' }
+        body: { type: string, description: 'The start of the answer (up to 300 characters, secrets removed), or the reason it failed.' }
+        error: { type: [string, 'null'], description: 'Why the test failed; null when it passed. `Not sent: <reason>` when EmpowSec did not send.' }
+        error_code:
+          type: [string, 'null']
+          enum: [NOT_SENT, NO_RESPONSE, HTTP_ERROR, null]
+          description: 'Null when the test passed. `NOT_SENT`: EmpowSec refused to send (the address is missing, not public HTTPS, private or internal, or the connector type is not delivered); `status` is null. `NO_RESPONSE`: the endpoint could not be reached; `status` is null. `HTTP_ERROR`: the endpoint answered outside 2xx; `status` is its HTTP status.'
+        event_id: { type: string, description: 'ID of the test event (not stored).' }
+        event_type: { type: string, enum: [governance.siem_test] }
+        tested_at: { type: string, format: date-time }
     EvidenceExport:
       type: object
       required: [id, export_type, status, checksum_sha256, generated_at, expires_at, metadata]
@@ -3892,4 +4494,62 @@ components:
         checksum_sha256: { type: [string, 'null'] }
         generated_at: { type: [string, 'null'], format: date-time }
         expires_at: { type: [string, 'null'], format: date-time }
-        metadata: { type: [object, array], additionalProperties: true }
+        metadata: { type: [object, array], additionalProperties: true, description: '`event_count` (events in the file) and `signed` (EmpowSec sealed the file with a key only EmpowSec holds; check downloads with `checksum_sha256`).' }
+    EvidenceExportBundle:
+      type: object
+      description: The file of an evidence export. Events carry identifiers, types, times and hashes only, never email content or attachments.
+      required: [schema_version, generated_at, company, pack, filters, privacy, events, generated_by, disclaimer]
+      properties:
+        schema_version: { type: string, description: Version of the evidence event schema. }
+        generated_at: { type: string, format: date-time }
+        company:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        pack:
+          description: The compliance pack of the export, or null.
+          anyOf:
+            - type: object
+              required: [id, slug, version, framework]
+              properties:
+                id: { type: integer }
+                slug: { type: string }
+                version: { type: [string, 'null'] }
+                framework: { type: [string, 'null'] }
+            - type: 'null'
+        filters: { type: [object, array], additionalProperties: true, description: 'The filters of the export (`from`, `to`, `capability`, `event_type`); an empty list when there were none.' }
+        privacy:
+          type: object
+          required: [profile, full_message_exported, attachment_contents_exported]
+          properties:
+            profile: { type: string, description: 'The privacy profile (`hash_redact` or `strict_redact`).' }
+            full_message_exported: { type: boolean }
+            attachment_contents_exported: { type: boolean }
+        events:
+          type: array
+          items:
+            type: object
+            required: [id, event_type, capability, severity, occurred_at, payload_hash, checksum_sha256]
+            properties:
+              id: { type: string, description: Evidence event ID (ULID). }
+              event_type: { type: string }
+              capability: { type: string }
+              severity: { type: [string, 'null'] }
+              occurred_at: { type: [string, 'null'], format: date-time }
+              payload_hash: { type: [string, 'null'] }
+              checksum_sha256: { type: string, description: SHA-256 of the event payload. }
+        generated_by:
+          description: 'Who created the export: `user_id` and `email_hash` (SHA-256 of the lower-case address) of a person, or `system: true` for the Company API.'
+          anyOf:
+            - type: object
+              required: [user_id, email_hash]
+              properties:
+                user_id: { type: integer }
+                email_hash: { type: string }
+            - type: object
+              required: [system]
+              properties:
+                system: { type: boolean }
+        disclaimer: { type: string }

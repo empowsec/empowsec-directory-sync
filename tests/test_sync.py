@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from empowsec_directory_sync.errors import ExitCode
@@ -203,6 +204,59 @@ def test_partial_bulk_failures(run_cli: Runner, graph: FakeGraph, empowsec: Fake
     assert actions["elsewhere@example.com"]["status"] == "done"
     assert actions["elsewhere@example.com"]["code"] == "INVITATION_SENT"
     assert "failed" in out and "RESERVED_ADDRESS" in out
+
+
+def test_raced_row_is_sent_once_more(run_cli: Runner, graph: FakeGraph, empowsec: FakeEmpowSec) -> None:
+    graph.user("new@example.com")
+    graph.user("raced@example.com")
+    empowsec.racing.add("raced@example.com")
+    code, _, report = run_cli(entra_config(), "apply")
+    assert code == ExitCode.OK
+    actions = {a["email"]: a for a in report["actions"]}
+    assert actions["new@example.com"]["status"] == "done"
+    assert actions["raced@example.com"]["status"] == "done"
+    assert actions["raced@example.com"]["code"] == "INVITATION_SENT"
+    bulk_bodies = [body["users"] for body in empowsec.bodies if isinstance(body, dict) and "users" in body]
+    assert [[row["email"] for row in rows] for rows in bulk_bodies] == [
+        ["new@example.com", "raced@example.com"],
+        ["raced@example.com"],
+    ]
+
+
+def test_raced_row_is_resent_only_once(
+    run_cli: Runner, graph: FakeGraph, empowsec: FakeEmpowSec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    graph.user("raced@example.com")
+    original = empowsec._bulk
+
+    def always_racing(body: dict[str, Any]) -> httpx.Response:
+        empowsec.racing.add("raced@example.com")
+        empowsec.existing_elsewhere.discard("raced@example.com")
+        return original(body)
+
+    monkeypatch.setattr(empowsec, "_bulk", always_racing)
+    code, _, report = run_cli(entra_config(), "apply")
+    assert code == ExitCode.PARTIAL
+    assert report["actions"][0]["status"] == "failed"
+    assert report["actions"][0]["code"] == "EMAIL_ALREADY_EXISTS"
+    assert [p for m, p in writes(empowsec)].count("/api/v1/company/users/bulk") == 2
+
+
+def test_member_added_meanwhile_is_skipped(
+    run_cli: Runner, graph: FakeGraph, empowsec: FakeEmpowSec, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    graph.user("meanwhile@example.com")
+    original = empowsec._bulk
+
+    def added_meanwhile(body: dict[str, Any]) -> httpx.Response:
+        empowsec.add("meanwhile@example.com", "Meanwhile")
+        return original(body)
+
+    monkeypatch.setattr(empowsec, "_bulk", added_meanwhile)
+    code, _, report = run_cli(entra_config(), "apply")
+    assert code == ExitCode.OK
+    assert report["actions"][0]["status"] == "done"
+    assert report["actions"][0]["code"] == "ALREADY_MEMBER"
 
 
 def test_no_row_created_is_reported_per_row(run_cli: Runner, graph: FakeGraph, empowsec: FakeEmpowSec) -> None:

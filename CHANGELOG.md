@@ -18,8 +18,10 @@ All notable changes to this project are documented here. The format follows
 - Safety: dry run by default, removals only with `--allow-removals`, ownership rule (managed domains
   and roles, never Company Admins, ignore list), removal limits (absolute and percent), no removals
   from an empty or failed directory read.
-- Bulk creation in batches of 100 with per-row results (invitations, already a member, refusals such
-  as `RESERVED_ADDRESS` or `SSO_DOMAIN_CLAIMED`), updates, reactivation, deactivation or removal.
+- Bulk creation in batches of 100 with per-row results (invitations, already a member
+  (`ALREADY_MEMBER`), refusals such as `RESERVED_ADDRESS` or `SSO_DOMAIN_CLAIMED`), updates,
+  reactivation, deactivation or removal. A row refused with `EMAIL_ALREADY_EXISTS` (the account was
+  created elsewhere at the same moment) is sent once more.
 - Retries honouring `Retry-After` for the EmpowSec API, Microsoft Graph and Google; a run stopped by
   the rate limit resumes on the next run.
 - Text summary, JSON report, exit codes for schedulers, optional invitation state file.
