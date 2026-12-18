@@ -24,9 +24,9 @@ LABEL org.opencontainers.image.title="empowsec-directory-sync" \
       org.opencontainers.image.url="https://empowsec.com" \
       org.opencontainers.image.source="https://github.com/empowsec/empowsec-directory-sync" \
       org.opencontainers.image.version="0.1.0"
-RUN groupadd --system --gid 10001 sync \
- && useradd --system --uid 10001 --gid sync --home-dir /data --no-create-home --shell /usr/sbin/nologin sync \
- && mkdir -p /config /data && chown sync:sync /data
+RUN groupadd --system --gid 10001 empowsec \
+ && useradd --system --uid 10001 --gid empowsec --home-dir /data --no-create-home --shell /usr/sbin/nologin empowsec \
+ && mkdir -p /config /data && chown empowsec:empowsec /data
 COPY --from=build /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE=1 \
