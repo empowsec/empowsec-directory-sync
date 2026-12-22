@@ -1,7 +1,7 @@
 # Google Cloud Run job + Cloud Scheduler (keyless)
 
 Runs the container image on a schedule, signs the Google delegation token without a key file, and
-reads the EmpowSec key from Secret Manager.
+reads the empowsec key from Secret Manager.
 
 ```bash
 PROJECT=example-project
@@ -16,7 +16,7 @@ gcloud services enable run.googleapis.com cloudscheduler.googleapis.com secretma
 gcloud iam service-accounts add-iam-policy-binding $DWD_SA --project $PROJECT \
   --member "serviceAccount:$RUNTIME_SA" --role roles/iam.serviceAccountTokenCreator
 
-# 2. The EmpowSec key in Secret Manager, readable by the runtime identity.
+# 2. The empowsec key in Secret Manager, readable by the runtime identity.
 printf '%s' "csk_..." | gcloud secrets create empowsec-api-key --data-file=- --project $PROJECT
 gcloud secrets add-iam-policy-binding empowsec-api-key --project $PROJECT \
   --member "serviceAccount:$RUNTIME_SA" --role roles/secretmanager.secretAccessor

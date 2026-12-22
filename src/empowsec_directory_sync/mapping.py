@@ -132,7 +132,7 @@ def attribute_roots(expressions: Iterable[str]) -> set[str]:
 
 
 def normalize_email(address: str, domain_aliases: Mapping[str, str] | None = None) -> str:
-    """Lower case, no surrounding whitespace, alias domains replaced by the domain EmpowSec uses."""
+    """Lower case, no surrounding whitespace, alias domains replaced by the domain empowsec uses."""
     address = address.strip().lower()
     if address.startswith("smtp:"):
         address = address[5:]
@@ -176,7 +176,7 @@ def matches_filters(
 
 
 def limit_length(value: str | None, limit: int) -> str | None:
-    """Cut a value to ``limit`` characters (the length the EmpowSec API accepts for the field)."""
+    """Cut a value to ``limit`` characters (the length the empowsec API accepts for the field)."""
     if value is None or len(value) <= limit:
         return value
     return value[:limit].rstrip()

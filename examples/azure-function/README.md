@@ -1,7 +1,7 @@
 # Azure Functions (timer trigger)
 
 A Python function app (v2 programming model) that runs the sync on a schedule, reads Entra ID with
-its **managed identity** and gets the EmpowSec key from **Key Vault**. Nothing secret is stored in
+its **managed identity** and gets the empowsec key from **Key Vault**. Nothing secret is stored in
 code or in the app's files.
 
 1. Create a function app: Python 3.11+ on Linux, Flex Consumption or Premium plan
@@ -9,7 +9,7 @@ code or in the app's files.
    organizations). Turn on its **system-assigned managed identity**.
 2. Give the identity the Graph app roles `User.Read.All` and `GroupMember.Read.All`
    (PowerShell snippet in the main README, *Managed identity instead of a secret*).
-3. Store the EmpowSec Company API key in Key Vault and let the identity read it (*Key Vault Secrets
+3. Store the empowsec Company API key in Key Vault and let the identity read it (*Key Vault Secrets
    User* role). Add the app settings:
 
    | Setting | Value |

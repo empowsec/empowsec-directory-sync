@@ -1,7 +1,7 @@
 """Parity with the OpenAPI description in spec/empowsec-api.yaml.
 
 - Every operation the tool claims to call exists with the same method, path and scope.
-- Every EmpowSec request made during full runs is one of those operations.
+- Every empowsec request made during full runs is one of those operations.
 - Every answer of the test fake (and the spec's own examples) is valid against the spec's schemas,
   so the end-to-end tests exercise the tool against API-shaped data.
 """

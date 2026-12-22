@@ -1,4 +1,4 @@
-# empowsec-directory-sync: Google Workspace -> EmpowSec
+# empowsec-directory-sync: Google Workspace -> empowsec
 #
 # No secrets in this file. Set them as environment variables (or *_FILE variables naming a file):
 #   EMPOWSEC_API_KEY                   Company API key (csk_...) with users:read and users:write

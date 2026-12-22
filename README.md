@@ -3,11 +3,11 @@
 [![CI](https://github.com/empowsec/empowsec-directory-sync/actions/workflows/ci.yml/badge.svg)](https://github.com/empowsec/empowsec-directory-sync/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/empowsec/empowsec-directory-sync/blob/main/LICENSE)
 
-Keep the users of your [EmpowSec](https://empowsec.com) company in step with **Microsoft Entra ID**
+Keep the users of your [empowsec](https://empowsec.com) company in step with **Microsoft Entra ID**
 (Azure AD) or **Google Workspace**: new starters are added, changed names, departments, job titles
 and offices are updated, and (only when you allow it) leavers are deactivated or removed.
 
-It is for IT and security teams who run EmpowSec security awareness training and phishing
+It is for IT and security teams who run empowsec security awareness training and phishing
 simulations and want the user list to follow the directory without CSV uploads. It runs where you
 already run scheduled jobs: a server (cron, Windows Task Scheduler), a container, GitHub Actions,
 an Azure Function or a Google Cloud Run job.
@@ -19,7 +19,7 @@ an Azure Function or a Google Cloud Run job.
   Google Admin SDK read-only user and group-member scopes.
 - **Idempotent and resumable**: every run compares afresh, so running it twice changes nothing the
   second time, and a run stopped by the rate limit finishes on the next run.
-- Built on the [EmpowSec Python client](https://github.com/empowsec/empowsec-python) and the public
+- Built on the [empowsec Python client](https://github.com/empowsec/empowsec-python) and the public
   [Company API](https://app.empowsec.com/docs/api/openapi.yaml). Sends no telemetry.
 
 ## Contents
@@ -27,7 +27,7 @@ an Azure Function or a Google Cloud Run job.
 - [How it works](#how-it-works)
 - [Install](#install)
 - [Quick start](#quick-start)
-- [Permissions](#permissions): [EmpowSec](#empowsec-api-key) | [Microsoft Entra ID](#microsoft-entra-id) | [Google Workspace](#google-workspace)
+- [Permissions](#permissions): [empowsec](#empowsec-api-key) | [Microsoft Entra ID](#microsoft-entra-id) | [Google Workspace](#google-workspace)
 - [Secrets](#secrets)
 - [Configuration reference](#configuration-reference)
 - [The safety model](#the-safety-model)
@@ -44,12 +44,12 @@ Each run:
    groups, or Google org units), leaving out disabled and suspended accounts, guests (by default)
    and accounts without a mailbox address;
 2. applies your filters and attribute mapping;
-3. reads every user of your EmpowSec company (Company API, `GET /api/v1/company/users`);
+3. reads every user of your empowsec company (Company API, `GET /api/v1/company/users`);
 4. matches people by e-mail address (case-insensitive, also by mailbox aliases) and plans:
-   - **create** people who are not in EmpowSec yet (bulk requests of up to 100),
+   - **create** people who are not in empowsec yet (bulk requests of up to 100),
    - **update** name, department, job title and office location when they differ, and reactivate
      deactivated users who are back,
-   - **deactivate** (or **remove**) managed EmpowSec users who are no longer in scope, if allowed;
+   - **deactivate** (or **remove**) managed empowsec users who are no longer in scope, if allowed;
 5. prints the plan, and with `apply` carries it out: removals first (they free seats), then
    updates, then creates.
 
@@ -59,7 +59,7 @@ If the directory cannot be read completely, nothing is changed.
 
 Python 3.10 or newer.
 
-Until the tool is on PyPI, install it from GitHub; the EmpowSec client it uses comes from PyPI:
+Until the tool is on PyPI, install it from GitHub; the empowsec client it uses comes from PyPI:
 
 ```bash
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
@@ -82,7 +82,7 @@ See [examples/docker](https://github.com/empowsec/empowsec-directory-sync/tree/m
 
 ## Quick start
 
-1. Grant the [permissions](#permissions) and create an EmpowSec Company API key.
+1. Grant the [permissions](#permissions) and create an empowsec Company API key.
 2. Copy [examples/entra.example.yaml](https://github.com/empowsec/empowsec-directory-sync/blob/main/examples/entra.example.yaml) or
    [examples/google.example.yaml](https://github.com/empowsec/empowsec-directory-sync/blob/main/examples/google.example.yaml) to `sync.yaml` and fill in the IDs,
    your mail domains (`sync.managed_domains`) and the groups or org units in scope.
@@ -102,10 +102,10 @@ See [examples/docker](https://github.com/empowsec/empowsec-directory-sync/tree/m
    ```
 
    ```text
-   EmpowSec directory sync 0.1.0 - PLAN (dry run, nothing was changed)
+   empowsec directory sync 0.1.0 - PLAN (dry run, nothing was changed)
    Source:   Microsoft Entra ID: members of 1 group(s), nested groups included
              3 user(s) in scope; left out: account disabled 1
-   EmpowSec: 5 user(s), 3 managed (domains example.com; roles End User)
+   empowsec: 5 user(s), 3 managed (domains example.com; roles End User)
 
      create     1
      update     1
@@ -133,7 +133,7 @@ See [examples/docker](https://github.com/empowsec/empowsec-directory-sync/tree/m
 
 ## Permissions
 
-### EmpowSec API key
+### empowsec API key
 
 A Company Admin creates a **Company API key** (`csk_...`) on the **API** page of the company
 settings (or an OAuth client, see [Secrets](#secrets)). Give it only these scopes:
@@ -145,7 +145,7 @@ settings (or an OAuth client, see [Secrets](#secrets)). Give it only these scope
 | `users:delete` | Only with `removal_action: remove` |
 
 Do not add `users:assign_management_roles`: this tool never assigns roles with management
-permissions. API access must be part of your EmpowSec plan. An API key cannot change, deactivate or
+permissions. API access must be part of your empowsec plan. An API key cannot change, deactivate or
 remove a Company Admin (the API answers `ADMIN_PROTECTED`), and this tool does not try.
 
 ### Microsoft Entra ID
@@ -153,7 +153,7 @@ remove a Company Admin (the API answers `ADMIN_PROTECTED`), and this tool does n
 The tool reads users with Microsoft Graph application permissions (no signed-in user):
 
 1. In the [Microsoft Entra admin center](https://entra.microsoft.com), open **Identity >
-   Applications > App registrations > New registration**. Name it, for example, *EmpowSec directory
+   Applications > App registrations > New registration**. Name it, for example, *empowsec directory
    sync*; *Accounts in this organizational directory only*; no redirect URI. **Register**.
 2. Copy the **Directory (tenant) ID** and the **Application (client) ID** into `sync.yaml`
    (`tenant_id`, `client_id`).
@@ -247,7 +247,7 @@ Where the secrets live:
 - **Windows Task Scheduler**: see [examples/windows-task-scheduler](https://github.com/empowsec/empowsec-directory-sync/tree/main/examples/windows-task-scheduler)
   (DPAPI-protected files readable only by the task's account).
 
-Credentials are never logged; the EmpowSec client redacts `Authorization` in debug output. TLS
+Credentials are never logged; the empowsec client redacts `Authorization` in debug output. TLS
 certificate verification is always on, redirects are not followed, and every request has a timeout.
 
 ## Configuration reference
@@ -266,7 +266,7 @@ Complete examples: [entra.example.yaml](https://github.com/empowsec/empowsec-dir
 | `entra.auth` | `client_secret` | `client_secret` or `managed_identity` |
 | `entra.groups` | all users | Group object IDs; nested members included |
 | `entra.include_guests` | `false` | Include guest (B2B) accounts |
-| `entra.email_attribute` | `mail` | `mail` or `userPrincipalName`: the address used in EmpowSec |
+| `entra.email_attribute` | `mail` | `mail` or `userPrincipalName`: the address used in empowsec |
 | `entra.authority_host`, `entra.graph_host` | public cloud | For national clouds |
 | `google.admin_email` | required | The admin the service account acts as |
 | `google.customer` | `my_customer` | Customer ID |
@@ -276,7 +276,7 @@ Complete examples: [entra.example.yaml](https://github.com/empowsec/empowsec-dir
 | `google.include_sub_org_units` | `true` | Include child org units |
 | `google.groups` | all | Group e-mail addresses or IDs; nested members included |
 
-**`mapping`**: the EmpowSec field (`name`, `department`, `job_title`, `office_location`) and what to
+**`mapping`**: the empowsec field (`name`, `department`, `job_title`, `office_location`) and what to
 fill it from: an attribute (`displayName`), a path (`name.fullName`, `organizations[primary].title`,
 `locations[0].buildingId`, `emails[type=work].address`, `customSchemas.HR.Team`,
 `onPremisesExtensionAttributes.extensionAttribute1`) or a template (`"{givenName} {surname}"`).
@@ -289,8 +289,8 @@ are cut.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `domain_aliases` | `{}` | Map an old or alias domain to the one EmpowSec uses, for example `{example.org: example.com}` |
-| `match_aliases` | `true` | Also match existing EmpowSec users by alias addresses (Entra `proxyAddresses`, Google `aliases`) |
+| `domain_aliases` | `{}` | Map an old or alias domain to the one empowsec uses, for example `{example.org: example.com}` |
+| `match_aliases` | `true` | Also match existing empowsec users by alias addresses (Entra `proxyAddresses`, Google `aliases`) |
 
 Addresses are compared in lower case.
 
@@ -303,12 +303,12 @@ of scope.
 | Key | Default | Meaning |
 |---|---|---|
 | `managed_domains` | required | E-mail domains this tool may create, update and remove users in |
-| `managed_roles` | `["End User"]` | EmpowSec roles this tool may change; `Company Admin` is not allowed here |
+| `managed_roles` | `["End User"]` | empowsec roles this tool may change; `Company Admin` is not allowed here |
 | `ignore_emails` | `[]` | Address patterns the tool never creates, changes or removes (`svc-*@example.com`) |
 | `create_role` | `End User` | Role of new users; must be in `managed_roles` |
 | `send_invite` | `false` | `true` e-mails new accounts an invitation to set a password (leave `false` with single sign-on) |
 | `update_fields` | all mapped fields | Fields kept in step after creation |
-| `clear_missing_attributes` | `false` | `true`: an empty directory value clears the EmpowSec value |
+| `clear_missing_attributes` | `false` | `true`: an empty directory value clears the empowsec value |
 | `reactivate` | `true` | Reactivate deactivated managed users who are back in scope |
 | `update_email` | `false` | Move a user matched by an alias to the directory's primary address |
 | `removal_action` | `deactivate` | `deactivate` keeps the user's history; `remove` takes them out of the company (needs `users:delete`) |
@@ -320,7 +320,7 @@ of scope.
 **`empowsec`**: `base_url` (default `https://app.empowsec.com`), `max_retries` (6), `max_retry_wait`
 (120 seconds), `timeout` (30 seconds).
 
-**Invitations.** An address that already has an EmpowSec account elsewhere is invited instead of
+**Invitations.** An address that already has an empowsec account elsewhere is invited instead of
 added, and joins once the person accepts. Without `state_file` such people are invited on every
 run (the API does not mail the same invitation again within a short time); with it, the tool waits
 `reinvite_after_days`. The state file holds addresses and dates only.
@@ -335,10 +335,10 @@ In plain words:
 3. **The tool only touches users it manages**: an address on one of your `managed_domains`, a role
    in `managed_roles` (just `End User` unless you add more), and not in `ignore_emails`. Company
    Admins, custom management roles, partner or consultant addresses on other domains are never
-   created, changed or removed, even when they are missing from the directory. The EmpowSec API
+   created, changed or removed, even when they are missing from the directory. The empowsec API
    enforces the same for Company Admins.
 4. **No removals from an empty or broken read.** If any directory call fails (sign-in, permission,
-   a missing group, network), the run stops before reading EmpowSec. If the directory returns no
+   a missing group, network), the run stops before reading empowsec. If the directory returns no
    users in scope, removals are refused.
 5. **Removal limits.** If the planned removals exceed `max_removals` or `max_removal_percent` of the
    managed users, the whole run stops (exit code 5) and nothing is changed, not even the creates.
@@ -371,7 +371,7 @@ by its owner only where the system supports it. `--format json` prints the same 
 | 1 | Applied, but some rows failed (see the report: `code` and `detail` per row) | the rest |
 | 2 | Configuration, command line or a secret missing or invalid | no |
 | 3 | The directory could not be read completely | no |
-| 4 | EmpowSec refused the credential or a scope is missing | up to that point |
+| 4 | empowsec refused the credential or a scope is missing | up to that point |
 | 5 | Stopped by a safety rule (removal limit, empty directory) | no |
 | 6 | Rate limit or a temporary failure outlasted the retries; run again later | up to that point |
 
@@ -402,9 +402,9 @@ Alert on any exit code other than 0; 6 usually clears on the next run.
 | Exit 2, `Set EMPOWSEC_API_KEY ...` | The secret is not in the environment of the job (cron and Task Scheduler start with a minimal environment). |
 | Exit 2, `Unknown setting(s)` | A misspelt key; compare with the [reference](#configuration-reference). |
 | Exit 2, `Partner API key` | `rsk_` keys belong to the Partner API; create a Company API key (`csk_`). |
-| Exit 4, `401 UNAUTHORIZED` | The EmpowSec key is wrong, revoked or expired. |
-| Exit 4, `403 FORBIDDEN` "Missing required scope" | Add the scope named in the message to the key (see [EmpowSec API key](#empowsec-api-key)). |
-| Exit 4, `403 API_NOT_INCLUDED` | API access is not part of your plan; contact your EmpowSec partner or support. |
+| Exit 4, `401 UNAUTHORIZED` | The empowsec key is wrong, revoked or expired. |
+| Exit 4, `403 FORBIDDEN` "Missing required scope" | Add the scope named in the message to the key (see [empowsec API key](#empowsec-api-key)). |
+| Exit 4, `403 API_NOT_INCLUDED` | API access is not part of your plan; contact your empowsec partner or support. |
 | Exit 6, rate limit | Each key allows 60 requests a minute. The tool waits for `Retry-After` up to `max_retries` times; large first runs may need two runs. Raise `empowsec.max_retries` if needed. |
 | Exit 3, `invalid_client` / `AADSTS7000215` | Wrong or expired Entra client secret. |
 | Exit 3, `HTTP 403: Authorization_RequestDenied` | Admin consent for `User.Read.All` / `GroupMember.Read.All` is missing. |
@@ -421,14 +421,14 @@ Alert on any exit code other than 0; 6 usually clears on the next run.
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -e . --group dev           # pip 25.1+
-pytest --cov                           # offline: respx fakes of the EmpowSec API, Graph and Google
+pytest --cov                           # offline: respx fakes of the empowsec API, Graph and Google
 ruff check . && ruff format --check .
 mypy
 ```
 
 The tests never reach the network. `spec/empowsec-api.yaml` is a copy of the public OpenAPI
 description (`python scripts/update_spec.py` refreshes it); `tests/test_spec.py` checks that every
-operation the tool calls is in it with the same method, path and scope, and that the fake EmpowSec
+operation the tool calls is in it with the same method, path and scope, and that the fake empowsec
 API answers match the spec's schemas. See [CONTRIBUTING.md](https://github.com/empowsec/empowsec-directory-sync/blob/main/CONTRIBUTING.md).
 
 The tool calls these Company API operations only: `companyListUsers`, `companyBulkCreateUsers`,
@@ -436,12 +436,12 @@ The tool calls these Company API operations only: `companyListUsers`, `companyBu
 
 ## Links
 
-- EmpowSec API documentation: <https://app.empowsec.com/docs>
+- empowsec API documentation: <https://app.empowsec.com/docs>
 - OpenAPI description: <https://app.empowsec.com/docs/api/openapi.yaml>
-- EmpowSec Python client: <https://github.com/empowsec/empowsec-python>
+- empowsec Python client: <https://github.com/empowsec/empowsec-python>
 - Security issues: see [SECURITY.md](https://github.com/empowsec/empowsec-directory-sync/blob/main/SECURITY.md)
 
 ## License
 
-[MIT](https://github.com/empowsec/empowsec-directory-sync/blob/main/LICENSE). Copyright (c) 2026 EmpowSec Corporation. Use of the EmpowSec API is governed by the
-[EmpowSec Terms of Service](https://www.empowsec.com/en/terms).
+[MIT](https://github.com/empowsec/empowsec-directory-sync/blob/main/LICENSE). Copyright (c) 2026 empowsec Corporation. Use of the empowsec API is governed by the
+[empowsec Terms of Service](https://www.empowsec.com/en/terms).

@@ -179,4 +179,4 @@ def test_source_failure_changes_nothing(run_cli: Runner, graph: FakeGraph, empow
     assert code == ExitCode.SOURCE
     assert report["status"] == "source_error"
     assert "HTTP 404" in report["error"]
-    assert empowsec.calls == []  # EmpowSec is not even read
+    assert empowsec.calls == []  # empowsec is not even read

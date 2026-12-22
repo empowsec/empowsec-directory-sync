@@ -1,6 +1,6 @@
-"""In-memory stand-ins for the EmpowSec Company API, Microsoft Graph and the Google Directory API.
+"""In-memory stand-ins for the empowsec Company API, Microsoft Graph and the Google Directory API.
 
-Each fake registers respx routes and answers like the real service: the EmpowSec answers follow the
+Each fake registers respx routes and answers like the real service: the empowsec answers follow the
 OpenAPI description (``tests/test_spec.py`` validates them against its schemas), Graph and Google
 answer with their paging (``@odata.nextLink`` and ``nextPageToken``). Nothing reaches the network.
 """
@@ -38,7 +38,7 @@ def _error(status: int, code: str, message: str, details: dict[str, Any] | None 
     return _json(status, {"message": message, "error": error})
 
 
-# EmpowSec ----------------------------------------------------------------------------------------------
+# empowsec ----------------------------------------------------------------------------------------------
 
 
 @dataclass

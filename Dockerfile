@@ -14,8 +14,8 @@ RUN /opt/venv/bin/pip install "/src[google]"
 
 FROM ${PYTHON_IMAGE}
 LABEL org.opencontainers.image.title="empowsec-directory-sync" \
-      org.opencontainers.image.description="Keep EmpowSec users in sync with Microsoft Entra ID or Google Workspace" \
-      org.opencontainers.image.vendor="EmpowSec Corporation" \
+      org.opencontainers.image.description="Keep empowsec users in sync with Microsoft Entra ID or Google Workspace" \
+      org.opencontainers.image.vendor="empowsec Corporation" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.url="https://empowsec.com" \
       org.opencontainers.image.source="https://github.com/empowsec/empowsec-directory-sync" \

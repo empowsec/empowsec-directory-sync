@@ -9,7 +9,7 @@ Include what you found, where (file, function or version), how to reproduce it a
 could do with it. We confirm receipt within three business days and keep you informed until the
 issue is resolved. Please give us reasonable time to release a fix before you disclose the issue.
 
-This covers the code in this repository. For issues in the EmpowSec service itself, use the same
+This covers the code in this repository. For issues in the empowsec service itself, use the same
 address.
 
 ## How the tool handles credentials and data
@@ -26,7 +26,7 @@ address.
 - Reports and the optional state file contain e-mail addresses. Reports are created readable by
   their owner only where the operating system supports it; keep them in a protected location and
   delete old ones.
-- The tool sends no telemetry. It talks only to your directory and the EmpowSec API.
+- The tool sends no telemetry. It talks only to your directory and the empowsec API.
 
 ## Supported versions
 

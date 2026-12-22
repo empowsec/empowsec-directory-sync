@@ -15,8 +15,8 @@ class SourceUser:
 
     Attributes:
         id: The directory's object ID.
-        email: The address used in EmpowSec (raw; the planner normalises it).
-        aliases: Other addresses of the same mailbox (raw), for matching existing EmpowSec users.
+        email: The address used in empowsec (raw; the planner normalises it).
+        aliases: Other addresses of the same mailbox (raw), for matching existing empowsec users.
         record: The raw directory record, read by the attribute mapping and the filters.
     """
 

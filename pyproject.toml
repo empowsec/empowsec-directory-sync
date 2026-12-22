@@ -5,13 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "empowsec-directory-sync"
 version = "0.1.0"
-description = "Keep EmpowSec users in sync with Microsoft Entra ID or Google Workspace, with a dry run by default and guarded removals."
+description = "Keep empowsec users in sync with Microsoft Entra ID or Google Workspace, with a dry run by default and guarded removals."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "EmpowSec Corporation", email = "support@empowsec.com" }]
-maintainers = [{ name = "EmpowSec Corporation", email = "support@empowsec.com" }]
+authors = [{ name = "empowsec Corporation", email = "support@empowsec.com" }]
+maintainers = [{ name = "empowsec Corporation", email = "support@empowsec.com" }]
 keywords = [
     "empowsec",
     "security awareness",

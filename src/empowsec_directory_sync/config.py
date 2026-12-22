@@ -30,7 +30,7 @@ __all__ = [
     "parse_config",
 ]
 
-#: EmpowSec user fields the tool can fill from the directory, with their maximum length.
+#: empowsec user fields the tool can fill from the directory, with their maximum length.
 EMPOWSEC_FIELDS: dict[str, int] = {"name": 255, "department": 100, "job_title": 100, "office_location": 100}
 
 COMPANY_ADMIN_ROLE = "Company Admin"
@@ -298,7 +298,7 @@ def _parse_mapping(section: _Section, source_type: str) -> dict[str, str]:
             raise ConfigError(f"{section.where(key)} must be an attribute path, a template or null")
     section.finish()
     if "name" not in mapping:
-        raise ConfigError("mapping.name cannot be null: EmpowSec needs a name for every user")
+        raise ConfigError("mapping.name cannot be null: empowsec needs a name for every user")
     return mapping
 
 
@@ -338,7 +338,7 @@ def _parse_sync(section: _Section, mapping: dict[str, str]) -> SyncSettings:
     domains = tuple(_domain(item, section.where("managed_domains")) for item in section.strings("managed_domains"))
     if not domains:
         raise ConfigError(
-            f"{section.where('managed_domains')} is required: the e-mail domains whose EmpowSec users this tool "
+            f"{section.where('managed_domains')} is required: the e-mail domains whose empowsec users this tool "
             "may create, update and remove"
         )
     roles = section.strings("managed_roles", SyncSettings.managed_roles)
@@ -407,7 +407,7 @@ def parse_config(data: Any) -> Config:
     email = root.section("email")
     aliases_raw = email.raw("domain_aliases") or {}
     if not isinstance(aliases_raw, Mapping):
-        raise ConfigError("email.domain_aliases must map an alias domain to the domain EmpowSec uses")
+        raise ConfigError("email.domain_aliases must map an alias domain to the domain empowsec uses")
     domain_aliases = {
         _domain(str(key), "email.domain_aliases"): _domain(str(value), "email.domain_aliases")
         for key, value in aliases_raw.items()

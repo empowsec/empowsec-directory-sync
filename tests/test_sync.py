@@ -24,7 +24,7 @@ def writes(fake: FakeEmpowSec) -> list[tuple[str, str]]:
 @pytest.fixture
 def org(graph: FakeGraph, empowsec: FakeEmpowSec) -> tuple[FakeGraph, FakeEmpowSec]:
     """Directory: Jane (new), John (moved department), Joan (unchanged).
-    EmpowSec: John, Joan, a leaver, a Company Admin who is not in the directory, a partner address."""
+    empowsec: John, Joan, a leaver, a Company Admin who is not in the directory, a partner address."""
     graph.user("jane.example@example.com", displayName="Jane Example", department="Finance", jobTitle="Analyst")
     graph.user("john.example@example.com", displayName="John Example", department="Sales")
     graph.user("joan.example@example.com", displayName="Joan Example")
@@ -342,7 +342,7 @@ def test_admin_protected_update_fails_that_row_only(
     graph.user("b@example.com", displayName="B New")
     empowsec.add("a@example.com", "A Old")
     empowsec.add("b@example.com", "B Old")
-    # The role changed in EmpowSec after the list was read: the API refuses, the run goes on.
+    # The role changed in empowsec after the list was read: the API refuses, the run goes on.
     original = empowsec._update
 
     def update(user: dict[str, Any], body: dict[str, Any]) -> Any:

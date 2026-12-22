@@ -31,7 +31,7 @@ logger = logging.getLogger("empowsec_directory_sync")
 
 EPILOG = """\
 exit codes: 0 ok, 1 some rows failed, 2 configuration error, 3 directory error,
-4 EmpowSec credential or scope error, 5 stopped by a safety rule, 6 incomplete (rate limit or
+4 empowsec credential or scope error, 5 stopped by a safety rule, 6 incomplete (rate limit or
 temporary failure; run again later). Nothing is changed by plan, validate, or exit codes 2, 3 and 5.
 """
 
@@ -39,7 +39,7 @@ temporary failure; run again later). Nothing is changed by plan, validate, or ex
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="empowsec-directory-sync",
-        description="Keep EmpowSec users in sync with Microsoft Entra ID or Google Workspace. "
+        description="Keep empowsec users in sync with Microsoft Entra ID or Google Workspace. "
         "plan (the default) shows the changes without making them; apply makes them.",
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -61,7 +61,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--allow-removals",
         action="store_true",
-        help="deactivate or remove managed EmpowSec users who left the directory scope (within the safety limits)",
+        help="deactivate or remove managed empowsec users who left the directory scope (within the safety limits)",
     )
     parser.add_argument("--max-removals", type=int, metavar="N", help="override sync.max_removals for this run")
     parser.add_argument(
@@ -100,7 +100,7 @@ def _empowsec_client(config: Config, environ: Mapping[str, str]) -> CompanyClien
             "Set EMPOWSEC_API_KEY (or EMPOWSEC_API_KEY_FILE) to a Company API key, or EMPOWSEC_CLIENT_ID and "
             "EMPOWSEC_CLIENT_SECRET to a Company API OAuth client"
         )
-    secret = require_secret("EMPOWSEC_CLIENT_SECRET", "the secret of the EmpowSec OAuth client", environ)
+    secret = require_secret("EMPOWSEC_CLIENT_SECRET", "the secret of the empowsec OAuth client", environ)
     return CompanyClient(client_id=client_id, client_secret=secret, **options)
 
 
@@ -118,7 +118,7 @@ def _list_empowsec_users(client: CompanyClient) -> list[dict[str, Any]]:
             users[int(user["id"])] = dict(user)
     except (APIError, APIConnectionError) as error:
         stop = classify_api_error(error)
-        raise stop or EmpowSecUnavailableError(f"Listing EmpowSec users failed: {error}") from error
+        raise stop or EmpowSecUnavailableError(f"Listing empowsec users failed: {error}") from error
     return list(users.values())
 
 
@@ -149,7 +149,7 @@ def run(args: argparse.Namespace, environ: Mapping[str, str]) -> int:
         if command == "validate":
             _check_source_secrets(config, environ)
             _empowsec_client(config, environ).close()
-            print(f"Configuration OK: {config.source_type} -> EmpowSec ({config.empowsec.base_url})")  # noqa: T201
+            print(f"Configuration OK: {config.source_type} -> empowsec ({config.empowsec.base_url})")  # noqa: T201
             return int(ExitCode.OK)
         state = InvitationState.load(config.sync.state_file)
         with _empowsec_client(config, environ) as client, new_http_client() as http:

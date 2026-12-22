@@ -1,6 +1,6 @@
 """Optional memory of invitations already sent (``sync.state_file``).
 
-An address that already has an EmpowSec account (for example in another organization) is invited
+An address that already has an empowsec account (for example in another organization) is invited
 rather than added; it joins once the person accepts. Without this file every run invites such people
 again. With it, the tool waits ``sync.reinvite_after_days`` before inviting the same address again.
 The file holds e-mail addresses and dates only.

@@ -8,13 +8,13 @@ requests are welcome. Security problems go to support@empowsec.com, never to a p
 
 - The tool calls only Company API operations of the public
   [OpenAPI description](https://app.empowsec.com/docs/api/openapi.yaml), copied to
-  `spec/empowsec-api.yaml`, through the [EmpowSec Python client](https://github.com/empowsec/empowsec-python).
+  `spec/empowsec-api.yaml`, through the [empowsec Python client](https://github.com/empowsec/empowsec-python).
   The operations it uses are listed in `src/empowsec_directory_sync/api_usage.py`.
 - Safety first: a change must not make removals more likely by default. Removals stay behind
   `--allow-removals`, the ownership rule and the removal limits, and nothing is changed when the
   directory read is incomplete.
 - Directory access stays read-only and least-privilege.
-- Tests never reach the network: respx fakes answer for the EmpowSec API, Microsoft Graph and Google.
+- Tests never reach the network: respx fakes answer for the empowsec API, Microsoft Graph and Google.
   Use `example.com` addresses and fake names ("Jane Example") in tests, examples and issues.
 - Never put real credentials, tenant IDs or personal data in code, tests, fixtures or issues.
 - ASCII source, LF line endings, Python 3.10 compatibility.

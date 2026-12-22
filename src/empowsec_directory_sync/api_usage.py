@@ -1,4 +1,4 @@
-"""The EmpowSec Company API operations this tool calls (checked against the OpenAPI description by
+"""The empowsec Company API operations this tool calls (checked against the OpenAPI description by
 ``tests/test_spec.py``)."""
 
 from __future__ import annotations

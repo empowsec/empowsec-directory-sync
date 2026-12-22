@@ -1,4 +1,4 @@
-# empowsec-directory-sync: Microsoft Entra ID -> EmpowSec
+# empowsec-directory-sync: Microsoft Entra ID -> empowsec
 #
 # No secrets in this file. Set them as environment variables (or *_FILE variables naming a file):
 #   EMPOWSEC_API_KEY      Company API key (csk_...) with users:read, users:write (+ users:delete for removal_action: remove)
@@ -15,7 +15,7 @@ source:
     include_guests: false
     email_attribute: mail                                # or userPrincipalName
 
-# EmpowSec field: Graph attribute, a dotted path, or a template such as "{givenName} {surname}".
+# empowsec field: Graph attribute, a dotted path, or a template such as "{givenName} {surname}".
 # null turns a field off.
 mapping:
   name: displayName
@@ -25,7 +25,7 @@ mapping:
 
 email:
   domain_aliases: {}           # e.g. { "example.org": "example.com" } when addresses moved domain
-  match_aliases: true          # match existing EmpowSec users by proxyAddresses aliases too
+  match_aliases: true          # match existing empowsec users by proxyAddresses aliases too
 
 filters:
   include: []                  # every rule must match, e.g. - { attribute: companyName, patterns: ["Example Ltd"] }
@@ -39,7 +39,7 @@ sync:
   ignore_emails: ["svc-*@example.com"]
   create_role: End User
   send_invite: false               # true: new accounts get an invitation e-mail to set a password
-  clear_missing_attributes: false  # true: an empty directory value clears the EmpowSec field
+  clear_missing_attributes: false  # true: an empty directory value clears the empowsec field
   reactivate: true                 # reactivate deactivated managed users who are back in scope
   update_email: false              # true: move a user matched by alias to the primary address
   removal_action: deactivate       # or remove (needs the users:delete scope)

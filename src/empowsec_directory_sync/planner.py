@@ -1,13 +1,13 @@
-"""Compare the directory with the EmpowSec users and decide what to change.
+"""Compare the directory with the empowsec users and decide what to change.
 
 The plan is pure data: computing it reads nothing and changes nothing. Ownership rule: the tool
-creates, updates and removes only *managed* EmpowSec users, that is users
+creates, updates and removes only *managed* empowsec users, that is users
 
 - whose e-mail domain is in ``sync.managed_domains``,
 - whose role is in ``sync.managed_roles`` (default ``End User``; never ``Company Admin``),
 - and whose address does not match ``sync.ignore_emails``.
 
-Every other EmpowSec user is left alone, even when the directory lists them.
+Every other empowsec user is left alone, even when the directory lists them.
 """
 
 from __future__ import annotations
@@ -111,7 +111,7 @@ class Plan:
 
 
 def is_managed(user: Mapping[str, Any], config: Config) -> str | None:
-    """``None`` when the tool may change this EmpowSec user, otherwise the reason it may not."""
+    """``None`` when the tool may change this empowsec user, otherwise the reason it may not."""
     role = user.get("role") or ""
     email = normalize_email(str(user.get("email") or ""), config.domain_aliases)
     if str(role).casefold() == COMPANY_ADMIN_ROLE.casefold():
@@ -188,7 +188,7 @@ def _index(users: Iterable[Mapping[str, Any]], config: Config, warnings: list[st
         if not email:
             continue
         if email in index:
-            warnings.append(f"Two EmpowSec users share the address {email} (ids {index[email]['id']} and {user['id']})")
+            warnings.append(f"Two empowsec users share the address {email} (ids {index[email]['id']} and {user['id']})")
             continue
         index[email] = user
     return index
@@ -249,7 +249,7 @@ def build_plan(
     state: InvitationState | None = None,
     now: datetime,
 ) -> Plan:
-    """Decide the creates, updates and removals that make EmpowSec match the directory."""
+    """Decide the creates, updates and removals that make empowsec match the directory."""
     warnings: list[str] = []
     skipped: Counter[str] = Counter(item.reason for item in source.skipped)
     actions: list[Action] = []

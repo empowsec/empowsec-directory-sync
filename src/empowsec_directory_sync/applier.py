@@ -1,4 +1,4 @@
-"""Carry out a plan through the EmpowSec Company API.
+"""Carry out a plan through the empowsec Company API.
 
 Order: removals (they free seats), then updates, then creates in bulk requests of up to 100 rows.
 Each action ends ``done``, ``failed`` (the API refused that row; the run goes on) or
@@ -57,14 +57,14 @@ def classify_api_error(error: APIError | APIConnectionError) -> SyncError | None
     """Whether an error ends the run (and how), or only fails the current row (``None``)."""
     if isinstance(error, RateLimitError):
         wait = f" (the API asked to wait {error.retry_after:.0f}s)" if error.retry_after else ""
-        return IncompleteError(f"EmpowSec rate limit reached{wait}; run again later to finish")
+        return IncompleteError(f"empowsec rate limit reached{wait}; run again later to finish")
     if isinstance(error, (InternalServerError, APIConnectionError)):
-        return IncompleteError(f"EmpowSec API unavailable: {error}; run again later to finish")
+        return IncompleteError(f"empowsec API unavailable: {error}; run again later to finish")
     if isinstance(error, AuthenticationError):
-        return EmpowSecUnavailableError(f"EmpowSec refused the credential: {error}")
+        return EmpowSecUnavailableError(f"empowsec refused the credential: {error}")
     if isinstance(error, PermissionDeniedError) and error.code in _FATAL_403:
         scopes = f" (needs one of: {', '.join(error.required_scopes)})" if error.required_scopes else ""
-        return EmpowSecUnavailableError(f"EmpowSec refused the request: {error.message}{scopes}")
+        return EmpowSecUnavailableError(f"empowsec refused the request: {error.message}{scopes}")
     return None
 
 

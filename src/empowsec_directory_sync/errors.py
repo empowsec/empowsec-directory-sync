@@ -27,7 +27,7 @@ class ExitCode(IntEnum):
     SOURCE = 3
     """The directory could not be read completely (auth, permissions, network). Nothing was changed."""
     EMPOWSEC = 4
-    """The EmpowSec API refused the credential or a scope is missing. Changes stop at that point."""
+    """The empowsec API refused the credential or a scope is missing. Changes stop at that point."""
     SAFETY = 5
     """A safety rule blocked the run (removal limit, empty source). Nothing was changed."""
     INCOMPLETE = 6
@@ -53,7 +53,7 @@ class SourceError(SyncError):
 
 
 class EmpowSecUnavailableError(SyncError):
-    """The EmpowSec API could not be read or refused the credential."""
+    """The empowsec API could not be read or refused the credential."""
 
     exit_code = ExitCode.EMPOWSEC
 

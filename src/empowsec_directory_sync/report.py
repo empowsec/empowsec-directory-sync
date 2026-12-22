@@ -56,12 +56,12 @@ def render_text(plan: Plan, config: Config, *, applied: bool, stopped: str | Non
     """A plain-text summary: counts, one row per action, warnings."""
     lines: list[str] = []
     mode = "APPLY" if applied else "PLAN (dry run, nothing was changed)"
-    lines.append(f"EmpowSec directory sync {__version__} - {mode}")
+    lines.append(f"empowsec directory sync {__version__} - {mode}")
     lines.append(f"Source:   {plan.source_description}")
     skipped = ", ".join(f"{reason} {count}" for reason, count in plan.source_skipped.items())
     lines.append(f"          {plan.source_users} user(s) in scope" + (f"; left out: {skipped}" if skipped else ""))
     lines.append(
-        f"EmpowSec: {plan.empowsec_users} user(s), {plan.managed_users} managed "
+        f"empowsec: {plan.empowsec_users} user(s), {plan.managed_users} managed "
         f"(domains {', '.join(config.sync.managed_domains)}; roles {', '.join(config.sync.managed_roles)})"
     )
     lines.append("")

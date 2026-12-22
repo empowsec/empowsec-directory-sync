@@ -8,7 +8,7 @@
 #
 # The schedule applies; a manual run lets you pick plan or apply. Removals are switched on with the
 # repository variable SYNC_ALLOW_REMOVALS=true once the plans look right.
-name: EmpowSec directory sync
+name: empowsec directory sync
 
 on:
   schedule:

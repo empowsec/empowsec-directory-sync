@@ -3,6 +3,6 @@ contact_links:
   - name: Security issue
     url: https://github.com/empowsec/empowsec-directory-sync/blob/main/SECURITY.md
     about: Report vulnerabilities privately to support@empowsec.com, never in a public issue.
-  - name: EmpowSec API documentation
+  - name: empowsec API documentation
     url: https://app.empowsec.com/docs
-    about: Questions about the EmpowSec API itself.
+    about: Questions about the empowsec API itself.
